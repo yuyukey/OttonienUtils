@@ -9,6 +9,7 @@ Kleine Client-Mods für den Minecraft-Rollenspiel-Server **Ottonien**, damit der
 | Mod | Wofür | Version |
 |---|---|---|
 | [Lehenskarte](lehenskarte/README.md) | Alle Lehen mit Grenzen, Farben der Machtbereiche und aktuellen Wappen in Xaero's World Map und Minimap | siehe [Changelog](lehenskarte/CHANGELOG.md) |
+| [Aktivitäten](aktivitaeten/README.md) | Liste im Spiel, bei welchen Gefolgen gerade Aktivitäten sind, mit Wappen, orange oder rot nach Stärke | siehe [Changelog](aktivitaeten/CHANGELOG.md) |
 
 
 Weitere Mods folgen.
@@ -25,6 +26,7 @@ Wie die einzelnen Mods funktionieren, steht in ihrer eigenen Anleitung.
 ```
 OttonienUtils/
 ├── lehenskarte/       Lehenskarte (Mod, Anleitung, Changelog)
+├── aktivitaeten/      Aktivitäten (Mod, Anleitung, Changelog)
 ├── gradle/            Gradle-Wrapper, gemeinsam für alle Mods
 ├── gradle.properties  gemeinsame Versionen (Minecraft, Fabric)
 └── settings.gradle    Liste aller Mods
