@@ -10,6 +10,7 @@ Kleine Client-Mods für den Minecraft-Rollenspiel-Server **Ottonien**, damit der
 |---|---|---|---|
 | [Lehenskarte](lehenskarte/README.md) | Alle Lehen mit Grenzen, Farben der Machtbereiche und aktuellen Wappen in Xaero's World Map und Minimap | [⬇️ 0.1.3](https://github.com/yuyukey/OttonienUtils/releases/download/lehenskarte-v0.1.3/lehenskarte-0.1.3.jar) | [Changelog](lehenskarte/CHANGELOG.md) · [alle Releases](https://github.com/yuyukey/OttonienUtils/releases?q=lehenskarte) |
 | [Aktivitäten](aktivitaeten/README.md) | Liste im Spiel, bei welchen Gefolgen gerade Aktivitäten sind, mit Wappen, orange oder rot nach Stärke | [⬇️ 0.1.1](https://github.com/yuyukey/OttonienUtils/releases/download/aktivitaeten-v0.1.1/aktivitaeten-0.1.1.jar) | [Changelog](aktivitaeten/CHANGELOG.md) · [alle Releases](https://github.com/yuyukey/OttonienUtils/releases?q=aktivitaeten) |
+| [Schreibstube](schreibstube/README.md) | Briefe mit Pergament und Feder bequem schreiben: Editor mit Markieren, Kopieren, Einfügen und Formatierung, Buchvorschau genau wie der Server die Seiten füllt, Entwürfe und Versand | [⬇️ 0.1.0](https://github.com/yuyukey/OttonienUtils/releases/download/schreibstube-v0.1.0/schreibstube-0.1.0.jar) | [Changelog](schreibstube/CHANGELOG.md) · [alle Releases](https://github.com/yuyukey/OttonienUtils/releases?q=schreibstube) |
 
 
 Weitere Mods folgen.
@@ -28,6 +29,7 @@ Wie die einzelnen Mods funktionieren, steht in ihrer eigenen Anleitung.
 OttonienUtils/
 ├── lehenskarte/       Lehenskarte (Mod, Anleitung, Changelog)
 ├── aktivitaeten/      Aktivitäten (Mod, Anleitung, Changelog)
+├── schreibstube/      Schreibstube (Mod, Anleitung, Changelog)
 ├── gradle/            Gradle-Wrapper, gemeinsam für alle Mods
 ├── gradle.properties  gemeinsame Versionen (Minecraft, Fabric)
 └── settings.gradle    Liste aller Mods
