@@ -1,0 +1,11 @@
+{
+	"required": true,
+	"package": "de.advancedtab.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"PlayerTabOverlayMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

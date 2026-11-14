@@ -1,0 +1,104 @@
+package de.advancedtab;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+/**
+ * Sortierung der TAB-Liste: Spieler werden ihrem Gefolge zugeordnet, Gefolge den eigenen Bündnissen aus den
+ * Einstellungen. Bündnisse (und Gefolge ohne Bündnis) mit den meisten Spielern online stehen oben, bei Gleichstand
+ * alphabetisch. Innerhalb eines Bündnisses stehen die Gefolge zusammen (das größte zuerst), innerhalb eines Gefolges
+ * bleibt die Reihenfolge des Servers. Spieler ohne erkanntes Gefolge stehen am Ende.
+ */
+public final class TabSort {
+	private TabSort() {
+	}
+
+	/** Eine Zeile der Übersicht: Bündnis oder einzelnes Gefolge mit Anzahl online. */
+	public record Count(String label, int online, boolean alliance) {
+	}
+
+	/** Bündnis- bzw. Anzeigename für ein Gefolge (null = ohne Gefolge). */
+	static String unit(String faction) {
+		if (faction == null) return null;
+		Config.Group g = Config.get().groupOf(faction);
+		return g != null ? g.name : faction;
+	}
+
+	public static List<PlayerInfo> sort(List<PlayerInfo> infos) {
+		if (!Config.activeHere() || infos.size() < 2) return infos;
+		return sort(infos, Factions::of);
+	}
+
+	/** Sortiert stabil; {@code factionOf} liefert das Gefolge eines Eintrags oder null. */
+	public static <T> List<T> sort(List<T> items, Function<T, String> factionOf) {
+		Map<T, String> faction = new HashMap<>();
+		Map<String, Integer> perUnit = new HashMap<>(), perFaction = new HashMap<>();
+		for (T item : items) {
+			String f = factionOf.apply(item);
+			faction.put(item, f);
+			if (f == null) continue;
+			perFaction.merge(f, 1, Integer::sum);
+			perUnit.merge(unit(f), 1, Integer::sum);
+		}
+		Comparator<T> order = Comparator.comparing((T i) -> faction.get(i) == null);
+		order = order.thenComparing(i -> faction.get(i) == null ? 0 : -perUnit.get(unit(faction.get(i))))
+				.thenComparing(i -> faction.get(i) == null ? "" : unit(faction.get(i)), Factions.COLLATOR)
+				.thenComparing(i -> faction.get(i) == null ? 0 : -perFaction.get(faction.get(i)))
+				.thenComparing(i -> faction.get(i) == null ? "" : faction.get(i), Factions.COLLATOR);
+		List<T> sorted = new ArrayList<>(items);
+		sorted.sort(order);
+		return sorted;
+	}
+
+	/** Anzahl online je Bündnis bzw. Gefolge, in der Reihenfolge der Liste; „ohne Gefolge“ zuletzt. */
+	public static <T> List<Count> counts(Collection<T> items, Function<T, String> factionOf) {
+		Map<String, Integer> perUnit = new LinkedHashMap<>();
+		int none = 0;
+		for (T item : items) {
+			String f = factionOf.apply(item);
+			if (f == null) none++;
+			else perUnit.merge(unit(f), 1, Integer::sum);
+		}
+		List<Count> out = new ArrayList<>();
+		for (var e : perUnit.entrySet()) out.add(new Count(e.getKey(), e.getValue(), isAlliance(e.getKey())));
+		out.sort(Comparator.comparingInt((Count c) -> -c.online()).thenComparing(Count::label, Factions.COLLATOR));
+		if (none > 0) out.add(new Count("ohne Gefolge", none, false));
+		return out;
+	}
+
+	private static Config.Group groupNamed(String label) {
+		for (Config.Group g : Config.get().groups) if (g.name.equals(label)) return g;
+		return null;
+	}
+
+	private static boolean isAlliance(String label) {
+		for (Config.Group g : Config.get().groups) if (g.name.equals(label)) return true;
+		return false;
+	}
+
+	/** Übersicht für unter die Liste: Bündnisse in ihrer Rahmenfarbe, einzelne Gefolge grau. */
+	public static Component summary(Collection<PlayerInfo> infos) {
+		MutableComponent line = Component.empty();
+		boolean first = true;
+		for (Count c : counts(infos, Factions::of)) {
+			if (!first) line.append(Component.literal("  ·  ").withStyle(ChatFormatting.DARK_GRAY));
+			first = false;
+			Config.Group group = c.alliance() ? groupNamed(c.label()) : null;
+			line.append(group != null ? Component.literal(c.label() + " ").withColor(Config.get().colorOf(group))
+					: Component.literal(c.label() + " ").withStyle(ChatFormatting.GRAY));
+			line.append(Component.literal(String.valueOf(c.online())).withStyle(ChatFormatting.WHITE));
+		}
+		return line;
+	}
+}
