@@ -1,5 +1,9 @@
 # Changelog – Advanced TAB
 
+## 0.2.2
+
+- Gefolge mit gemeinsamem Wappen (z. B. Greifenwald und GreifenwaldSüd) zählen jetzt zu dem Bündnis, in dem eines von ihnen eingetragen ist. Bisher standen ihre Spieler außerhalb des Bündnisses.
+
 ## 0.2.1
 
 - Die Anzahl online unter der TAB-Liste steht jetzt auf mehreren Zeilen, statt die Liste in die Breite zu ziehen. Keine Zeile ist breiter als die Spielerliste selbst.

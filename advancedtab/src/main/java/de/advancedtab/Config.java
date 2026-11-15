@@ -69,9 +69,22 @@ public final class Config {
 		return PALETTE[Math.floorMod(i, PALETTE.length)];
 	}
 
-	/** Bündnis, zu dem das Gefolge gehört, oder null. */
+	/**
+	 * Bündnis, zu dem das Gefolge gehört, oder null. Teilen sich mehrere Gefolge ein Wappen („A / B“), zählt das
+	 * Bündnis des ersten davon, das in einem Bündnis steht.
+	 */
 	public Group groupOf(String faction) {
 		if (faction == null) return null;
+		Group exact = groupOfSingle(faction);
+		if (exact != null || !faction.contains(" / ")) return exact;
+		for (String part : faction.split(" / ")) {
+			Group g = groupOfSingle(part.strip());
+			if (g != null) return g;
+		}
+		return null;
+	}
+
+	private Group groupOfSingle(String faction) {
 		String f = faction.toLowerCase(Locale.ROOT);
 		for (Group g : groups)
 			for (String member : g.factions)

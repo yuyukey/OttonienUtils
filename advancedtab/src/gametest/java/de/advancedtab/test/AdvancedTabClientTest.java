@@ -50,6 +50,12 @@ public class AdvancedTabClientTest implements FabricClientGameTest {
 		check(counts.getFirst().label().equals("Bund") && counts.getFirst().online() == 3 && counts.getFirst().alliance(), "Zählung Bündnis: " + counts);
 		check(counts.getLast().label().equals("ohne Gefolge") && counts.getLast().online() == 2, "Zählung ohne Gefolge: " + counts);
 
+		// Geteiltes Wappen gehört zum Bündnis, in dem eines der Gefolge steht
+		Config.Group sued = new Config.Group("Süd", List.of("GreifenwaldSüd"));
+		Config.get().groups.add(sued);
+		check(Config.get().groupOf("Greifenwald / GreifenwaldSüd") == sued, "Geteiltes Wappen im Bündnis");
+		Config.get().groups.remove(sued);
+
 		// Bündnis mit 4 → steht vor Dragun
 		Config.get().groups.getFirst().factions.add("Nordeck");
 		List<P> more = new java.util.ArrayList<>(players);
