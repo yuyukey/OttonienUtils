@@ -1,6 +1,7 @@
 package de.advancedtab;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -101,18 +102,33 @@ public final class TabSort {
 		return false;
 	}
 
-	/** Übersicht für unter die Liste: Bündnisse in ihrer Rahmenfarbe, einzelne Gefolge grau. */
-	public static Component summary(Collection<PlayerInfo> infos) {
-		MutableComponent line = Component.empty();
-		boolean first = true;
+	/**
+	 * Übersicht für unter die Liste: Bündnisse in ihrer Rahmenfarbe, einzelne Gefolge grau. Die Einträge werden auf
+	 * mehrere Zeilen verteilt, keine breiter als {@code maxWidth}, damit die Liste nicht in die Breite gezogen wird.
+	 * Ein Eintrag wird nie geteilt.
+	 */
+	public static Component summary(Collection<PlayerInfo> infos, Font font, int maxWidth) {
+		Component sep = Component.literal("  ·  ").withStyle(ChatFormatting.DARK_GRAY);
+		int sepWidth = font.width(sep);
+		MutableComponent all = Component.empty(), line = null;
+		int lineWidth = 0;
 		for (Count c : counts(infos, Factions::of)) {
-			if (!first) line.append(Component.literal("  ·  ").withStyle(ChatFormatting.DARK_GRAY));
-			first = false;
 			Config.Group group = c.alliance() ? groupNamed(c.label()) : null;
-			line.append(group != null ? Component.literal(c.label() + " ").withColor(Config.get().colorOf(group))
-					: Component.literal(c.label() + " ").withStyle(ChatFormatting.GRAY));
-			line.append(Component.literal(String.valueOf(c.online())).withStyle(ChatFormatting.WHITE));
+			MutableComponent entry = Component.empty()
+					.append(group != null ? Component.literal(c.label() + " ").withColor(Config.get().colorOf(group))
+							: Component.literal(c.label() + " ").withStyle(ChatFormatting.GRAY))
+					.append(Component.literal(String.valueOf(c.online())).withStyle(ChatFormatting.WHITE));
+			int w = font.width(entry);
+			if (line != null && lineWidth + sepWidth + w <= maxWidth) {
+				line.append(sep).append(entry);
+				lineWidth += sepWidth + w;
+				continue;
+			}
+			if (line != null) all.append(line).append(Component.literal("\n"));
+			line = entry;
+			lineWidth = w;
 		}
-		return line;
+		if (line != null) all.append(line);
+		return all;
 	}
 }

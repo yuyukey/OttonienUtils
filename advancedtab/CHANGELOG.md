@@ -1,5 +1,9 @@
 # Changelog – Advanced TAB
 
+## 0.2.1
+
+- Die Anzahl online unter der TAB-Liste steht jetzt auf mehreren Zeilen, statt die Liste in die Breite zu ziehen. Keine Zeile ist breiter als die Spielerliste selbst.
+
 ## 0.2.0
 
 - Neue Einstellung **Sortierung**: „Nach Anzahl online“ (Standard) oder „Eigene“
