@@ -5,6 +5,7 @@ Ordnet die Spielerliste (TAB) auf Ottonien nach **Gefolgen** und nach **eigenen 
 - Spieler desselben Gefolges stehen zusammen. Das Gefolge erkennt die Mod am Wappen vor dem Namen.
 - **Eigene Bündnisse:** Fasse in den Einstellungen mehrere Gefolge zusammen, zum Beispiel weil du weißt, dass sie gemeinsam handeln.
 - **Sortierung nach Anzahl online:** Bündnisse und Gefolge ohne Bündnis mit den meisten Spielern online stehen oben, bei Gleichstand alphabetisch. Innerhalb eines Bündnisses steht das größte Gefolge zuerst. Spieler ohne Gefolge stehen am Ende.
+- **Eigene Reihenfolge (optional):** Stellst du in den Einstellungen **Sortierung** auf **Eigene**, stehen deine Bündnisse in der Reihenfolge, die du festlegst, oben. Danach kommen die Gefolge ohne Bündnis, nach Anzahl online. Standardmäßig ist das aus.
 - **Farbige Rahmen:** Alle Spieler eines Bündnisses stehen in einer Box mit dünnem Rand in der Farbe des Bündnisses, leicht eingefärbt. Die Farbe wählst du pro Bündnis.
 - **Anzahl online:** Unter der Liste steht, wie viele je Bündnis und Gefolge online sind, z. B. „Nordbund 12 · Dragun 5 · ohne Gefolge 3“.
 - Einstellungen im Spiel über Mod Menu oder `/advancedtab einstellungen`
@@ -15,6 +16,7 @@ Ordnet die Spielerliste (TAB) auf Ottonien nach **Gefolgen** und nach **eigenen 
 2. Links **+ Neues Bündnis** anklicken und im Feld darunter einen Namen eintragen
 3. Rechts die Gefolge anklicken, die dazugehören. Ein ✔ zeigt, dass ein Gefolge im gewählten Bündnis ist, ein zweiter Klick nimmt es wieder heraus. Gefolge mit Spielern online stehen oben, über das Suchfeld findest du die anderen.
 4. Mit **Farbe** die Rahmenfarbe wechseln
+5. Optional: **Sortierung** auf **Eigene** stellen und die Bündnisse links mit der Maus in die gewünschte Reihenfolge ziehen
 
 Ein Gefolge kann nur in einem Bündnis sein. Klickst du ein Gefolge an, das schon in einem anderen Bündnis ist, wird es verschoben.
 
@@ -37,6 +39,7 @@ Ein Gefolge kann nur in einem Bündnis sein. Klickst du ein Gefolge an, das scho
 | `boxes` | `true` | Bündnisse farbig umrahmen |
 | `showCounts` | `true` | Anzahl online unter der Liste zeigen |
 | `onlyOnOttonien` | `true` | Nur auf Servern mit „ottonien“ in der Adresse |
+| `customOrder` | `false` | Bündnisse in der Reihenfolge von `groups` statt nach Anzahl online |
 | `groups` | leer | Deine Bündnisse: `name`, `factions` (Namen der Gefolge) und `color` (0 = automatisch) |
 
 ## Grenzen

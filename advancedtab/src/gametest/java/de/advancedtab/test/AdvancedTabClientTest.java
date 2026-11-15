@@ -6,6 +6,9 @@ import de.advancedtab.TabSort;
 import de.advancedtab.gui.SettingsScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.objects.AtlasSprite;
 import net.minecraft.resources.Identifier;
@@ -53,12 +56,35 @@ public class AdvancedTabClientTest implements FabricClientGameTest {
 		more.add(new P("o1", "Nordeck"));
 		check(names(TabSort.sort(more, P::faction)).equals("a1 e2 k1 o1 d1 d2 d3 n1 n2"), "Bündnis größer: " + names(TabSort.sort(more, P::faction)));
 
-		// Einstellungen ansehen
+		// Eigene Reihenfolge: Bündnisse wie in den Einstellungen, auch wenn ein kleineres oben steht
 		Config.get().groups.add(new Config.Group("Nordbund", List.of("Dragun")));
+		Config.get().customOrder = true;
+		Config.get().groups.add(0, Config.get().groups.removeLast());
+		check(names(TabSort.sort(more, P::faction)).equals("d1 d2 d3 a1 e2 k1 o1 n1 n2"), "Eigene Reihenfolge: " + names(TabSort.sort(more, P::faction)));
+		check(TabSort.counts(more, P::faction).getFirst().label().equals("Nordbund"), "Zählung eigene Reihenfolge");
+		Config.get().groups.add(0, Config.get().groups.removeLast()); // wieder Bund, Nordbund
+
+		// Einstellungen ansehen und Nordbund per Maus über Bund ziehen
 		ctx.runOnClient(mc -> mc.setScreen(new SettingsScreen(null)));
 		ctx.waitTicks(5);
 		ctx.takeScreenshot("advancedtab-einstellungen");
+		ctx.runOnClient(mc -> {
+			Button from = button(mc, "Nordbund ("), to = button(mc, "Bund (");
+			double x = from.getX() + 20, y = from.getY() + 10;
+			mc.screen.mouseClicked(new MouseButtonEvent(x, y, new MouseButtonInfo(0, 0)), false);
+			mc.screen.mouseDragged(new MouseButtonEvent(x, y - 8, new MouseButtonInfo(0, 0)), 0, -8);
+			mc.screen.mouseDragged(new MouseButtonEvent(x, to.getY() + 3, new MouseButtonInfo(0, 0)), 0, to.getY() + 3 - y);
+		});
+		ctx.waitTicks(2);
+		ctx.takeScreenshot("advancedtab-ziehen");
+		ctx.runOnClient(mc -> {
+			Button to = button(mc, "Bund (");
+			mc.screen.mouseReleased(new MouseButtonEvent(to.getX() + 20, to.getY() + 3, new MouseButtonInfo(0, 0)));
+		});
+		ctx.waitTicks(2);
+		check(Config.get().groups.getFirst().name.equals("Nordbund"), "Ziehen: " + Config.get().groups.getFirst().name);
 		ctx.runOnClient(mc -> mc.setScreen(null));
+		Config.get().customOrder = false;
 
 		// TAB-Liste mit erfundenen Spielern: Bündnis-Rahmen ansehen
 		Config.get().groups.clear();
@@ -100,6 +126,13 @@ public class AdvancedTabClientTest implements FabricClientGameTest {
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError(e);
 		}
+	}
+
+	/** Knopf im offenen Bildschirm, dessen Beschriftung den Text enthält. */
+	private static Button button(net.minecraft.client.Minecraft mc, String text) {
+		for (var child : mc.screen.children())
+			if (child instanceof Button b && b.getMessage().getString().contains(text)) return b;
+		throw new AssertionError("Knopf nicht gefunden: " + text);
 	}
 
 	private static String names(List<P> list) {

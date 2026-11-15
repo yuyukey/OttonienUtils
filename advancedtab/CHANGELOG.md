@@ -1,5 +1,12 @@
 # Changelog – Advanced TAB
 
+## 0.2.0
+
+- Neue Einstellung **Sortierung**: „Nach Anzahl online“ (Standard) oder „Eigene“
+- Bei „Eigene“ stehen deine Bündnisse in der Reihenfolge, die du festlegst, oben, danach die Gefolge ohne Bündnis nach Anzahl online
+- Die Reihenfolge legst du in den Einstellungen fest, indem du die Bündnisse mit der Maus ziehst
+- „Farbe“ und „Löschen“ stehen nebeneinander, damit mehr Bündnisse in die Liste passen
+
 ## 0.1.0
 
 Erste Version.

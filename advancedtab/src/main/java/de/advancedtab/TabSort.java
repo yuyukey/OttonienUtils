@@ -17,7 +17,8 @@ import java.util.function.Function;
 /**
  * Sortierung der TAB-Liste: Spieler werden ihrem Gefolge zugeordnet, Gefolge den eigenen Bündnissen aus den
  * Einstellungen. Bündnisse (und Gefolge ohne Bündnis) mit den meisten Spielern online stehen oben, bei Gleichstand
- * alphabetisch. Innerhalb eines Bündnisses stehen die Gefolge zusammen (das größte zuerst), innerhalb eines Gefolges
+ * alphabetisch. Mit eigener Reihenfolge stehen die Bündnisse stattdessen in der Reihenfolge der Einstellungen oben,
+ * danach die Gefolge ohne Bündnis nach Anzahl online. Innerhalb eines Bündnisses stehen die Gefolge zusammen (das größte zuerst), innerhalb eines Gefolges
  * bleibt die Reihenfolge des Servers. Spieler ohne erkanntes Gefolge stehen am Ende.
  */
 public final class TabSort {
@@ -52,7 +53,8 @@ public final class TabSort {
 			perUnit.merge(unit(f), 1, Integer::sum);
 		}
 		Comparator<T> order = Comparator.comparing((T i) -> faction.get(i) == null);
-		order = order.thenComparing(i -> faction.get(i) == null ? 0 : -perUnit.get(unit(faction.get(i))))
+		order = order.thenComparing(i -> faction.get(i) == null ? 0 : rank(unit(faction.get(i))))
+				.thenComparing(i -> faction.get(i) == null ? 0 : -perUnit.get(unit(faction.get(i))))
 				.thenComparing(i -> faction.get(i) == null ? "" : unit(faction.get(i)), Factions.COLLATOR)
 				.thenComparing(i -> faction.get(i) == null ? 0 : -perFaction.get(faction.get(i)))
 				.thenComparing(i -> faction.get(i) == null ? "" : faction.get(i), Factions.COLLATOR);
@@ -72,9 +74,21 @@ public final class TabSort {
 		}
 		List<Count> out = new ArrayList<>();
 		for (var e : perUnit.entrySet()) out.add(new Count(e.getKey(), e.getValue(), isAlliance(e.getKey())));
-		out.sort(Comparator.comparingInt((Count c) -> -c.online()).thenComparing(Count::label, Factions.COLLATOR));
+		out.sort(Comparator.comparingInt((Count c) -> rank(c.label())).thenComparingInt(c -> -c.online())
+				.thenComparing(Count::label, Factions.COLLATOR));
 		if (none > 0) out.add(new Count("ohne Gefolge", none, false));
 		return out;
+	}
+
+	/**
+	 * Platz bei eigener Reihenfolge: Bündnisse nach ihrer Position in den Einstellungen, Gefolge ohne Bündnis danach.
+	 * Ohne eigene Reihenfolge immer 0, dann entscheidet die Anzahl online.
+	 */
+	static int rank(String unit) {
+		Config c = Config.get();
+		if (!c.customOrder) return 0;
+		for (int i = 0; i < c.groups.size(); i++) if (c.groups.get(i).name.equals(unit)) return i;
+		return Integer.MAX_VALUE;
 	}
 
 	private static Config.Group groupNamed(String label) {

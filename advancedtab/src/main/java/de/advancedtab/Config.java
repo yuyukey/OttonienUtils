@@ -43,6 +43,8 @@ public final class Config {
 	public boolean boxes = true;
 	/** Nur auf Servern mit „ottonien“ in der Adresse (andere Server behalten ihre Liste). */
 	public boolean onlyOnOttonien = true;
+	/** Bündnisse in der eigenen Reihenfolge (wie in den Einstellungen sortiert) statt nach Anzahl online. */
+	public boolean customOrder = false;
 	public List<Group> groups = new ArrayList<>();
 
 	public static Config get() {

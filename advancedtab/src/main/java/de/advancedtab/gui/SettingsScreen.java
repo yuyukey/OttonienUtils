@@ -8,9 +8,12 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -21,7 +24,8 @@ import java.util.TreeSet;
 
 /**
  * Einstellungen: links die eigenen Bündnisse (anlegen, umbenennen, löschen), rechts alle Gefolge. Ein Klick auf ein
- * Gefolge nimmt es ins gewählte Bündnis auf bzw. wieder heraus.
+ * Gefolge nimmt es ins gewählte Bündnis auf bzw. wieder heraus. Bei eigener Sortierung lassen sich die Bündnisse mit
+ * der Maus in eine neue Reihenfolge ziehen.
  */
 public class SettingsScreen extends Screen {
 	private static final int SECTION_COLOR = 0xFFE6D8B8, HINT_COLOR = 0xFF9A9A9A;
@@ -32,6 +36,13 @@ public class SettingsScreen extends Screen {
 	private boolean focusSearch;
 	private int leftX, rightX, listTop, factionRows, groupRows, rightW;
 	private Map<String, Integer> online = Map.of();
+	/** Sichtbare Bündnis-Knöpfe nach Index in der Liste. */
+	private final Map<Integer, Button> groupButtons = new HashMap<>();
+	/** Gedrücktes Bündnis (-1 = keins); gezogen wird erst, wenn sich die Maus ein Stück bewegt. */
+	private int pressIndex = -1;
+	private boolean dragging;
+	private double pressY, dragX, dragY;
+	private int leftW;
 
 	public SettingsScreen(Screen parent) {
 		super(Component.literal("Advanced TAB – Einstellungen"));
@@ -42,7 +53,7 @@ public class SettingsScreen extends Screen {
 	protected void init() {
 		Config c = Config.get();
 		online = onlineCounts();
-		int leftW = 130;
+		leftW = 130;
 		rightW = Math.min(220, width - leftW - 30);
 		int total = leftW + 10 + rightW;
 		leftX = (width - total) / 2;
@@ -59,27 +70,38 @@ public class SettingsScreen extends Screen {
 				Component.literal("Rahmen"), (b, v) -> c.boxes = v));
 		addRenderableWidget(CycleButton.onOffBuilder(c.showCounts).create(leftX + half + GAP, y, total - half - GAP, ROW,
 				Component.literal("Anzahl online"), (b, v) -> c.showCounts = v));
+		y += ROW + GAP;
+		addRenderableWidget(CycleButton.<Boolean>builder(v -> Component.literal(v ? "Eigene" : "Nach Anzahl online"), c.customOrder)
+				.withValues(false, true)
+				.create(leftX, y, total, ROW, Component.literal("Sortierung"), (b, v) -> {
+					c.customOrder = v;
+					Config.save();
+					rebuildWidgets();
+				}));
 		listTop = y + ROW + 16;
 		int bottom = height - 30;
 
 		// --- links: Bündnisse ---
 		if (selected >= c.groups.size()) selected = c.groups.size() - 1;
-		int reserved = 4 * (ROW + GAP); // Neu, Name, Farbe, Löschen
+		int reserved = 3 * (ROW + GAP); // Neu, Name, Farbe + Löschen
 		groupRows = Math.max(1, (bottom - listTop - reserved) / (ROW + GAP));
 		groupScroll = Math.clamp(groupScroll, 0, Math.max(0, c.groups.size() - groupRows));
 		int gy = listTop;
+		groupButtons.clear();
 		for (int i = groupScroll; i < Math.min(c.groups.size(), groupScroll + groupRows); i++) {
 			int index = i;
 			Config.Group g = c.groups.get(i);
 			int count = 0;
 			for (String f : g.factions) count += online.getOrDefault(f.toLowerCase(Locale.ROOT), 0);
 			Component label = Component.literal("■ ").withColor(c.colorOf(g))
-					.append(Component.literal((i == selected ? "▶ " : "") + g.name + " (" + g.factions.size() + ")")
+					.append(Component.literal((c.customOrder ? "≡ " : "") + (i == selected ? "▶ " : "") + g.name + " (" + g.factions.size() + ")")
 							.withStyle(i == selected ? ChatFormatting.GOLD : ChatFormatting.WHITE));
 			Button b = Button.builder(label, btn -> {
 				selected = index;
 				rebuildWidgets();
 			}).bounds(leftX, gy, leftW, ROW).build();
+			b.visible = !(dragging && i == pressIndex);
+			groupButtons.put(i, b);
 			addRenderableWidget(b);
 			gy += ROW + GAP;
 		}
@@ -110,14 +132,13 @@ public class SettingsScreen extends Screen {
 				g.color = next;
 				Config.save();
 				rebuildWidgets();
-			}).bounds(leftX, gy, leftW, ROW).build());
-			gy += ROW + GAP;
-			addRenderableWidget(Button.builder(Component.literal("Bündnis löschen").withStyle(ChatFormatting.RED), btn -> {
+			}).bounds(leftX, gy, (leftW - GAP) / 2, ROW).build());
+			addRenderableWidget(Button.builder(Component.literal("Löschen").withStyle(ChatFormatting.RED), btn -> {
 				c.groups.remove(selected);
 				selected = Math.min(selected, c.groups.size() - 1);
 				Config.save();
 				rebuildWidgets();
-			}).bounds(leftX, gy, leftW, ROW).build());
+			}).bounds(leftX + (leftW + GAP) / 2, gy, leftW - (leftW + GAP) / 2, ROW).build());
 		}
 
 		// --- rechts: Gefolge ---
@@ -208,6 +229,76 @@ public class SettingsScreen extends Screen {
 		return out;
 	}
 
+	/** Index des Bündnis-Knopfs unter der Maus, oder -1. */
+	private int groupAt(double mx, double my) {
+		for (var e : groupButtons.entrySet()) if (e.getValue().isMouseOver(mx, my)) return e.getKey();
+		return -1;
+	}
+
+	/** Einfügestelle beim Ziehen (0 … Anzahl Bündnisse), bezogen auf die Liste vor dem Verschieben. */
+	private int dropIndex() {
+		int n = Config.get().groups.size();
+		int slot = (int) Math.round((dragY - listTop) / (double) (ROW + GAP));
+		slot = Math.clamp(slot, 0, Math.min(groupRows, n - groupScroll));
+		return Math.clamp(slot + groupScroll, 0, n);
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
+		if (Config.get().customOrder && e.button() == 0) {
+			int i = groupAt(e.x(), e.y());
+			if (i >= 0) {
+				pressIndex = i;
+				pressY = e.y();
+				dragX = e.x();
+				dragY = e.y();
+				dragging = false;
+				return true;
+			}
+		}
+		return super.mouseClicked(e, doubleClick);
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+		if (pressIndex < 0) return super.mouseDragged(e, dx, dy);
+		dragX = e.x();
+		dragY = e.y();
+		if (!dragging && Math.abs(dragY - pressY) > 3) {
+			dragging = true;
+			Button b = groupButtons.get(pressIndex);
+			if (b != null) b.visible = false;
+		}
+		return true;
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent e) {
+		if (pressIndex < 0 || e.button() != 0) return super.mouseReleased(e);
+		Config c = Config.get();
+		if (dragging) move(pressIndex, dropIndex());
+		else selected = pressIndex;
+		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+		pressIndex = -1;
+		dragging = false;
+		Config.save();
+		rebuildWidgets();
+		return true;
+	}
+
+	/** Bündnis an die Einfügestelle verschieben; die gewählte Auswahl und die Farben bleiben erhalten. */
+	private void move(int from, int insertAt) {
+		Config c = Config.get();
+		if (from < 0 || from >= c.groups.size()) return;
+		// automatische Farben hängen an der Position: vorher festschreiben, damit sie beim Verschieben bleiben
+		for (Config.Group g : c.groups) if (g.color == 0) g.color = c.colorOf(g);
+		Config.Group sel = selected >= 0 ? c.groups.get(selected) : null;
+		Config.Group moved = c.groups.remove(from);
+		if (insertAt > from) insertAt--;
+		c.groups.add(Math.clamp(insertAt, 0, c.groups.size()), moved);
+		selected = sel != null ? c.groups.indexOf(sel) : -1;
+	}
+
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		int step = scrollY > 0 ? -1 : 1;
@@ -221,14 +312,25 @@ public class SettingsScreen extends Screen {
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
 		super.render(g, mouseX, mouseY, partial);
 		g.drawCenteredString(font, title, width / 2, 8, 0xFFFFFFFF);
-		g.drawString(font, "Bündnisse", leftX, listTop - 11, SECTION_COLOR);
 		Config c = Config.get();
+		g.drawString(font, c.customOrder && c.groups.size() > 1 ? "Bündnisse (ziehen)" : "Bündnisse", leftX, listTop - 11, SECTION_COLOR);
 		String right = selected >= 0 ? "Gefolge – Klick fügt zu „" + c.groups.get(selected).name + "“ hinzu" : "Gefolge";
 		g.drawString(font, font.plainSubstrByWidth(right, rightW), rightX, listTop - 11, SECTION_COLOR);
 		if (c.groups.isEmpty())
 			g.drawString(font, "Noch kein Bündnis", leftX + 2, listTop + 6 + ROW + GAP, HINT_COLOR);
 		if (Factions.all().isEmpty())
 			g.drawString(font, "Gefolge werden geladen …", rightX + 2, listTop + ROW + GAP + 6, HINT_COLOR);
+		if (dragging && pressIndex >= 0 && pressIndex < c.groups.size()) {
+			// Einfügestelle als Linie, das gezogene Bündnis schwebt an der Maus
+			int lineY = listTop + (dropIndex() - groupScroll) * (ROW + GAP) - 1 - GAP / 2;
+			g.fill(leftX, lineY, leftX + leftW, lineY + 2, 0xFFFFC040);
+			Config.Group dragged = c.groups.get(pressIndex);
+			int top = (int) dragY - ROW / 2;
+			g.fill(leftX + 4, top, leftX + leftW + 4, top + ROW, 0xF0202020);
+			g.renderOutline(leftX + 4, top, leftW, ROW, c.colorOf(dragged) | 0xFF000000);
+			g.drawString(font, Component.literal("■ ").withColor(c.colorOf(dragged))
+					.append(Component.literal("≡ " + dragged.name).withStyle(ChatFormatting.GOLD)), leftX + 10, top + 6, 0xFFFFFFFF);
+		}
 	}
 
 	@Override
