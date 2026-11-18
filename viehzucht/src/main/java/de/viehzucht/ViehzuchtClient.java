@@ -8,6 +8,7 @@ import de.viehzucht.data.Tracker;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import de.viehzucht.gui.HudPositionScreen;
 import de.viehzucht.gui.InfoHud;
+import de.viehzucht.gui.SettingsScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -41,7 +42,7 @@ public class ViehzuchtClient implements ClientModInitializer {
 
 	public static KeyMapping toggleKey;
 	private static boolean active;
-	private static boolean openPositionScreen;
+	private static boolean openPositionScreen, openSettings;
 
 	@Override
 	public void onInitializeClient() {
@@ -88,6 +89,10 @@ public class ViehzuchtClient implements ClientModInitializer {
 						.then(ClientCommandManager.literal("leuchten")
 								.then(ClientCommandManager.literal("an").executes(c -> setGlow(c.getSource(), true)))
 								.then(ClientCommandManager.literal("aus").executes(c -> setGlow(c.getSource(), false))))
+						.then(ClientCommandManager.literal("einstellungen").executes(c -> {
+							openSettings = true;
+							return 1;
+						}))
 						.then(ClientCommandManager.literal("anpassen").executes(c -> {
 							openPositionScreen = true;
 							return 1;
@@ -135,6 +140,10 @@ public class ViehzuchtClient implements ClientModInitializer {
 			openPositionScreen = false;
 			mc.setScreen(new HudPositionScreen());
 		}
+		if (openSettings) {
+			openSettings = false;
+			mc.setScreen(new SettingsScreen(null));
+		}
 		while (toggleKey.consumeClick()) {
 			Config.get().overlayEnabled = !Config.get().overlayEnabled;
 			Config.get().save();
@@ -164,7 +173,7 @@ public class ViehzuchtClient implements ClientModInitializer {
 		say(src, "Viehzucht: " + AnimalStore.size() + " Tiere gemerkt, Overlay " + (Config.get().overlayEnabled ? "an" : "aus")
 				+ (Config.get().onlyOnOttonien && !active ? " (nur auf Ottonien)" : ""));
 		src.sendFeedback(Component.literal("Tier kurz anvisieren (oder Shift + Rechtsklick): die Mod holt die Infos, merkt sie sich und zählt die Zeiten weiter.").withStyle(ChatFormatting.GRAY));
-		src.sendFeedback(Component.literal("/viehzucht an|aus · anpassen · groesse <%> · verschieben <x> <y> · zuruecksetzen · auto an|aus · chat an|aus · leuchten an|aus · vergessen · analyse").withStyle(ChatFormatting.GRAY));
+		src.sendFeedback(Component.literal("/viehzucht einstellungen · an|aus · anpassen · groesse <%> · verschieben <x> <y> · zuruecksetzen · auto an|aus · chat an|aus · leuchten an|aus · vergessen · analyse").withStyle(ChatFormatting.GRAY));
 		return 1;
 	}
 

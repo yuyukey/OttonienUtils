@@ -22,6 +22,6 @@ public class EntityRendererMixin {
 		AnimalInfo info = AnimalStore.get(entity.getUUID());
 		if (info == null || info.gender == null) return;
 		boolean male = "m".equals(info.gender);
-		cir.setReturnValue(name.copy().append(Component.literal(male ? " ♂" : " ♀").withColor(male ? 0x66AAFF : 0xFF88CC)));
+		cir.setReturnValue(name.copy().append(Component.literal(male ? " ♂" : " ♀").withColor(male ? de.viehzucht.gui.InfoHud.MALE : de.viehzucht.gui.InfoHud.FEMALE)));
 	}
 }

@@ -79,6 +79,7 @@ public class ViehzuchtClientTest implements FabricClientGameTest {
 				AnimalInfo.Status st = InfoHud.status(e, System.currentTimeMillis());
 				if (st.state() != AnimalInfo.State.WAIT || !st.estimated()) throw new AssertionError("Zaupel: " + st);
 			});
+			ctx.waitTicks(8);
 			ctx.takeScreenshot("viehzucht-5-zaupel-wartet");
 
 			// Scheren: Klick mit Schere, Server schert das Schaf, dann leuchtet es bis „Scherbar: Bereit“
@@ -195,6 +196,17 @@ public class ViehzuchtClientTest implements FabricClientGameTest {
 			});
 			ctx.waitTicks(3);
 			ctx.takeScreenshot("viehzucht-8-anpassen");
+			ctx.runOnClient(mc -> mc.setScreen(new de.viehzucht.gui.SettingsScreen(null)));
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("viehzucht-9-einstellungen");
+			ctx.runOnClient(mc -> {
+				var s = (de.viehzucht.gui.SettingsScreen) mc.screen;
+				for (var c : List.copyOf(s.children()))
+					if (c instanceof net.minecraft.client.gui.components.AbstractWidget w && w.getMessage().getString().equals("Allgemein"))
+						w.onClick(new net.minecraft.client.input.MouseButtonEvent(w.getX() + 2, w.getY() + 2, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+			});
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("viehzucht-9b-einstellungen-allgemein");
 			ctx.runOnClient(mc -> {
 				mc.setScreen(null);
 				Config.get().hudScale = 1.0f;
@@ -231,7 +243,8 @@ public class ViehzuchtClientTest implements FabricClientGameTest {
 			}
 			return mc.crosshairPickEntity != null && tagged(mc, mc.crosshairPickEntity, tag);
 		}, 200);
-		ctx.waitTicks(3);
+		// Tafel fertig einblenden lassen
+		ctx.waitTicks(8);
 	}
 
 	/** Tags kennt nur der Server, deshalb in der Server-Welt nachsehen. */

@@ -33,6 +33,10 @@ public final class Config {
 	/** Verschiebung der Tafel gegenüber ihrer Stelle neben dem Fadenkreuz (GUI-Pixel). */
 	public int offsetX = 0;
 	public int offsetY = 0;
+	/** Deckkraft des Tafel-Hintergrunds in Prozent (0–100). */
+	public int backgroundOpacity = 70;
+	/** Tafel weich ein- und ausblenden, Werte gleiten. */
+	public boolean animations = true;
 	/** ♂/♀ an den Namen über dem Tier hängen. */
 	public boolean nametagGender = true;
 	/** Selbst geschorene Schafe leuchten lassen, bis sie wieder scherbar sind. */

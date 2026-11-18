@@ -12,7 +12,8 @@
 	"license": "MIT",
 	"environment": "client",
 	"entrypoints": {
-		"client": ["de.viehzucht.ViehzuchtClient"]
+		"client": ["de.viehzucht.ViehzuchtClient"],
+		"modmenu": ["de.viehzucht.gui.ViehzuchtModMenu"]
 	},
 	"mixins": ["viehzucht.mixins.json"],
 	"depends": {
@@ -20,5 +21,8 @@
 		"minecraft": "~1.21.11",
 		"java": ">=21",
 		"fabric-api": "*"
+	},
+	"recommends": {
+		"modmenu": "*"
 	}
 }

@@ -1,5 +1,15 @@
 # Changelog – Viehzucht
 
+## 0.1.6
+
+- Neues Aussehen im Stil der Lehenskarte und von Aktivitäten: dunkle, durchsichtige Tafel, Pergament-Schrift, Gold als Akzent; der Zuchtstatus liegt als getönte Fläche unter dem Kopf statt als Streifen am Rand
+- Werte stehen rechtsbündig neben ihrem Namen; der Mastbalken wird grün, sobald die Mast für die Paarung reicht, eine Kerbe zeigt die Grenze
+- Kürzere Texte, damit die Tafel schmal bleibt: nur noch das, was gerade fehlt („wächst 1d 16h“ statt „wächst noch 1d 16h | Mast 0/80“), „ab Fütterung“, „Tempo“, „Sprung“; Sekunden erst in den letzten zehn Minuten
+- Animationen: Die Tafel blendet kurz ein und aus, Größe, Mastbalken und Statusfarbe gleiten weich. Abschaltbar („Animationen“)
+- Neues Einstellungsfenster (`/viehzucht einstellungen` oder Mod Menu) mit zwei Reitern und einer Vorschau der Tafel; ein Klick auf die Vorschau öffnet das Verschieben
+- Hintergrund der Tafel einstellbar (0–100 %, Standard 70 %)
+- Verschieben im neuen Stil, mit − / + für die Größe
+
 ## 0.1.5
 
 - Nicht nur Kühe: Alle Zuchttiere (Schafe, Ziegen, Schweine, Pferde, Esel …) leuchten nach einer Paarung rosa, bis sie sich wieder paaren können. Geschorene Schafe bleiben golden

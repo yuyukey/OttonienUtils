@@ -2,7 +2,7 @@
 
 Zeigt auf Ottonien eine kleine Tafel neben dem Fadenkreuz, sobald du ein Tier anguckst. Darauf siehst du sofort, ob das Tier sich paaren kann.
 
-- **Farbiger Streifen und Statuszeile:**
+- **Statuszeile, farbig getönt:**
   - **grün** ❤ paarungsbereit
   - **rot** ✖ braucht noch Mast (z. B. „braucht Mast 65/80“)
   - **orange** ⌛ wartet noch (z. B. nach einer Paarung)
@@ -10,7 +10,7 @@ Zeigt auf Ottonien eine kleine Tafel neben dem Fadenkreuz, sobald du ein Tier an
   - **rosa** ❤ verliebt (Herzchen gerade gesehen)
   - **grau**: noch keine Infos
 - Geschlecht mit ♂ / ♀ und dem Wort des Servers (Bulle, Kuh, Bock, Schaf, Hengst …)
-- Mast als Balken, grün, sobald genug Mast für die Paarung da ist
+- Mast als Balken, grün, sobald genug Mast für die Paarung da ist; eine Kerbe zeigt die Grenze
 - Mastverlust, Melkbar, Scherbar und bei Pferden Leben, Sprunghöhe und Geschwindigkeit
 - Alle Zeiten laufen live weiter herunter und bleiben auch nach einem Neustart erhalten
 - Ohne Infos zeigt die Tafel die Werte aus Ottoniens Tabelle, z. B. „Paarung ab Mast 80 · Wartezeit 24h“
@@ -36,6 +36,7 @@ Gepaarte Tiere (Rinder, Schafe, Ziegen, Schweine, Pferde …) sind rosa umrandet
 | Befehl | Wirkung |
 |---|---|
 | `/viehzucht` | Kurze Hilfe und wie viele Tiere gemerkt sind |
+| `/viehzucht einstellungen` | Einstellungsfenster mit Vorschau der Tafel (auch über Mod Menu) |
 | `/viehzucht an` / `aus` | Tafel ein- oder ausblenden (auch per Taste, in den Steuerungseinstellungen unter „Viehzucht“) |
 | `/viehzucht anpassen` | Fenster, in dem du die Tafel mit der Maus verschiebst und mit dem Mausrad größer oder kleiner machst |
 | `/viehzucht groesse <Prozent>` | Größe der Tafel, 50 bis 200 |
@@ -58,6 +59,8 @@ Gepaarte Tiere (Rinder, Schafe, Ziegen, Schweine, Pferde …) sind rosa umrandet
 | `hideAutoChat` | `true` | Automatisch angeforderte Antworten im Chat ausblenden (eigene Klicks bleiben sichtbar) |
 | `hoverDelayMs` | `150` | So lange anvisieren, bevor gefragt wird |
 | `autoRefreshSeconds` | `60` | Infos, die älter sind, beim Anvisieren neu abfragen |
+| `backgroundOpacity` | `70` | Deckkraft des Tafel-Hintergrunds in Prozent |
+| `animations` | `true` | Tafel weich ein- und ausblenden, Werte gleiten |
 | `nametagGender` | `true` | ♂ / ♀ hinter den Namen über dem Tier |
 | `glowSheared` | `true` | Selbst geschorene Schafe umranden |
 | `glowBred` | `true` | Gepaarte Tiere umranden |
