@@ -28,7 +28,12 @@ Gefolge, Besitzer und Banner kommen alle 5 Minuten neu von der öffentlichen API
 - **Gemalte Karte für unerkundete Bereiche:** Kartenbild von [karte.ottonien.com](https://karte.ottonien.com/) (Ottonien)
 - **Wappen:** Ottonien-Ressourcenpaket ([Ottonien/ottonien-reformed](https://github.com/Ottonien/ottonien-reformed))
 
-Die MIT-Lizenz des Repositorys gilt für den Code. Die Lehensgrenzen (`lehen.json`) und das Kartenbild (`textures/map/karte.png`) gehören ihren jeweiligen Urhebern und fallen nicht darunter.
+## Lizenz
+
+Die [MIT-Lizenz](../LICENSE) des Repositorys gilt nur für den Code. **Ausgenommen** sind:
+
+- die gemalte Karte von Ottonien im Hintergrund (`textures/map/karte.png`, von [karte.ottonien.com](https://karte.ottonien.com/)). Sie gehört Ottonien und darf nicht unter der MIT-Lizenz genutzt oder weitergegeben werden.
+- die Lehensgrenzen (`lehen.json`), die ihren jeweiligen Urhebern gehören.
 
 ## Befehle
 

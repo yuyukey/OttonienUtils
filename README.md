@@ -58,3 +58,5 @@ Fehler meldest du und Ideen schlägst du vor unter [Issues](https://github.com/y
 ## Lizenz
 
 [MIT](LICENSE): Du darfst den Code frei nutzen, ändern und weitergeben, solange der Lizenzhinweis erhalten bleibt.
+
+**Ausgenommen** ist die gemalte Karte von Ottonien, die die Lehenskarte im Hintergrund zeigt (`lehenskarte/.../textures/map/karte.png`, von [karte.ottonien.com](https://karte.ottonien.com/)). Sie gehört Ottonien und fällt nicht unter die MIT-Lizenz.
