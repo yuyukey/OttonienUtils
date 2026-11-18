@@ -23,6 +23,12 @@ public final class Config {
 	/** Lage der Anzeige: Mitte als Anteil der Bildschirmbreite, Höhe als Anteil des freien Platzes (0 = oben). */
 	public double hudX = 0.5;
 	public double hudY = 0;
+	/** Aussehen der Anzeige: BANDEROLE, TITEL, TAFEL, SCHLICHT oder KOMPAKT. */
+	public String hudStyle = "SCHLICHT";
+	/** Anzeige nur kurz beim Betreten eines Lehens zeigen statt die ganze Zeit. */
+	public boolean hudOnlyOnEnter = false;
+	/** Ein- und Ausblenden der Anzeige und der Tafeln animieren. */
+	public boolean animations = true;
 	/** Nur auf Servern mit „ottonien“ in der Adresse anzeigen. Für Tests im Einzelspieler auf false setzen. */
 	public boolean onlyOnOttonien = true;
 	/** Verschiebung aller Grenzen in Blöcken, zum Feinjustieren (/lehenskarte verschieben). */
@@ -51,7 +57,7 @@ public final class Config {
 	/** Version des Dateiformats, für Anpassungen alter Einstellungen. */
 	public int configVersion = 0;
 
-	private static final int CURRENT_VERSION = 3;
+	private static final int CURRENT_VERSION = 4;
 
 	/** 0.1.0-test1 war zu dunkel: alte Deckkraft-Werte auf die neuen Standards setzen. */
 	private void migrate() {
@@ -64,6 +70,8 @@ public final class Config {
 			paintedMapOffsetX = 65;
 			paintedMapOffsetZ = -40;
 		}
+		// 0.1.7: „Schlicht“ ist der neue Standard; Testversionen hatten die Banderole schon gespeichert
+		if (configVersion < 4) hudStyle = "SCHLICHT";
 		configVersion = CURRENT_VERSION;
 	}
 

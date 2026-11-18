@@ -82,6 +82,26 @@ public class LehenskarteClientTest implements FabricClientGameTest {
 			});
 			ctx.takeScreenshot("lehenskarte-hud");
 
+			// jeder Stil der Anzeige, fertig eingeblendet; die Banderole zusätzlich mitten im Einblenden
+			for (de.lehenskarte.gui.HudStyle style : de.lehenskarte.gui.HudStyle.values()) {
+				ctx.runOnClient(mc -> de.lehenskarte.Config.get().hudStyle = style.name());
+				ctx.waitTicks(10);
+				ctx.takeScreenshot("lehenskarte-hud-stil-" + style.name().toLowerCase(java.util.Locale.ROOT));
+			}
+			ctx.runOnClient(mc -> {
+				de.lehenskarte.Config.get().hudStyle = "SCHLICHT";
+				de.lehenskarte.Config.get().hudX = 0.5;
+				de.lehenskarte.Config.get().hudY = 0;
+			});
+			ctx.runOnClient(mc -> mc.setScreen(new de.lehenskarte.gui.SettingsScreen(null, 0)));
+			ctx.waitTicks(15);
+			ctx.takeScreenshot("lehenskarte-einstellungen-anzeige");
+			ctx.runOnClient(mc -> mc.setScreen(new de.lehenskarte.gui.SettingsScreen(null, 1)));
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("lehenskarte-einstellungen-karte");
+			ctx.runOnClient(mc -> mc.setScreen(null));
+			ctx.waitTicks(5);
+
 			// Minimap mit kräftiger Füllung, um die Einfärbung sicher zu sehen
 			ctx.runOnClient(mc -> {
 				de.lehenskarte.Config.get().fillOpacity = 75;

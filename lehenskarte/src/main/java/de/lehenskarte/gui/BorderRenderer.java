@@ -145,6 +145,14 @@ public final class BorderRenderer {
 	private static final int[] BAND_ALPHA = {0x70, 0x40, 0x1C};
 
 	/** Außenumriss einer Gruppe von Lehen (Auswahl, Maus beim Rauszoomen). */
+	/** Band entlang des Außenumrisses einer Gruppe, nach innen zwischen o1 und o2 Pixeln. */
+	static void groupBand(GuiGraphics g, LehenState.Style st, LehenGroups.Group group, View v, double guiScale, float o1, float o2, int color) {
+		Quads q = new Quads(g, guiScale);
+		forRuns(edges(st), e -> contains(group, e.shape) && (e.neighbour < 0 || !contains(group, e.neighbour)) ? 1 : 0,
+				(run, key) -> q.strip(run, v, o1, o2, true, color));
+		q.submit();
+	}
+
 	static void groupOutline(GuiGraphics g, LehenState.Style st, LehenGroups.Group group, View v, double guiScale, float width, int color) {
 		Quads q = new Quads(g, guiScale);
 		forRuns(edges(st), e -> contains(group, e.shape) && (e.neighbour < 0 || !contains(group, e.neighbour)) ? 1 : 0,

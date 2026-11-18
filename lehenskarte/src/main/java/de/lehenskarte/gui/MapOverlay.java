@@ -27,6 +27,12 @@ public final class MapOverlay {
 	private static final double LEHEN_SIZE = 350;
 
 	private static int panelX, panelY, panelW, panelH;
+	/** Für das Einblenden des Infofelds: welches Lehen es zeigt und seit wann. */
+	private static int panelFor = -1;
+	/** Für das Einblenden der Auswahl auf der Karte. */
+	private static int selFor = -1;
+	private static long selStart;
+	private static long panelStart;
 	/** Zoomstufe, auf der die Auswahl getroffen wurde: Sie bleibt beim Zoomen dieselbe Gruppe. */
 	private static int selStage;
 
@@ -88,12 +94,29 @@ public final class MapOverlay {
 		var win = mc.getWindow();
 		BorderRenderer.View view = new BorderRenderer.View(camX, camZ, scale, win.getWidth() / 2.0, win.getHeight() / 2.0,
 				win.getWidth(), win.getHeight());
+		// Auswahl: warmer Goldschimmer statt weißem Schleier, ein goldenes Band nach innen und ein goldener Rand mit
+		// dunklem Saum. Blendet bei neuer Auswahl in 200 ms ein; das Überfahren bleibt ohne Animation (zu häufig).
+		if (sel == null) selFor = -1;
+		else if (sel.index() != selFor) {
+			selFor = sel.index();
+			selStart = Theme.now();
+		}
+		float selT = sel == null ? 0 : Config.get().animations ? Theme.easeOut((Theme.now() - selStart) / 200f) : 1;
 		if (selGroup != null) {
-			for (int m : selGroup.members()) BorderRenderer.fill(g, geo.shape(m), view, screenScale, 0x38FFFFFF);
+			for (int m : selGroup.members()) BorderRenderer.fill(g, geo.shape(m), view, screenScale, Theme.argb(Theme.GOLD, 0x24, selT));
 		}
 		BorderRenderer.drawAll(g, st, groups, weights, view, screenScale);
-		if (hoverGroup != null && hoverGroup != selGroup) BorderRenderer.groupOutline(g, st, hoverGroup, view, screenScale, 2f, 0xA0FFFFFF);
-		if (selGroup != null) BorderRenderer.groupOutline(g, st, selGroup, view, screenScale, (float) Math.max(3, screenScale * 1.5), 0xF0FFFFFF);
+		if (hoverGroup != null && hoverGroup != selGroup) {
+			BorderRenderer.groupOutline(g, st, hoverGroup, view, screenScale, 4f, 0x40000000);
+			BorderRenderer.groupOutline(g, st, hoverGroup, view, screenScale, 2f, Theme.argb(Theme.INK, 0xC0, 1));
+		}
+		if (selGroup != null) {
+			float sw = (float) Math.max(2.5, screenScale * 1.2), strip = (float) Math.max(2, screenScale);
+			BorderRenderer.groupBand(g, st, selGroup, view, screenScale, sw / 2, sw / 2 + strip, Theme.argb(Theme.GOLD, 0x70, selT));
+			BorderRenderer.groupBand(g, st, selGroup, view, screenScale, sw / 2 + strip, sw / 2 + strip * 2.5f, Theme.argb(Theme.GOLD, 0x30, selT));
+			BorderRenderer.groupOutline(g, st, selGroup, view, screenScale, sw + 2, Theme.argb(0x000000, 0x60, selT));
+			BorderRenderer.groupOutline(g, st, selGroup, view, screenScale, sw, Theme.argb(Theme.GOLD, selT));
+		}
 
 		// Wappen: eins pro Lehen bzw. pro zusammengefasster Gruppe, Größe wächst mit dem Zoom
 		if (Config.get().bannersOnMap && lehenPx >= 5) {
@@ -106,36 +129,48 @@ public final class MapOverlay {
 		// NPC-Dörfer: Glocke und Name; liegt die Maus darauf, steht das Dorf statt des Lehens im Hinweis
 		NpcVillages.Village hoverVillage = Config.get().npcVillages && lehenPx >= 5
 				? drawVillages(g, font, lehenPx, mouseX, mouseY, camX, camZ, scale, screenScale) : null;
+
+		// Infofeld über der Karte, aber unter den Hinweisen an der Maus
+		if (sel != null) drawPanel(g, font, data, sel, selGroup != null ? selGroup.members() : new int[]{sel.index()});
+		else panelFor = -1;
+		// über dem Infofeld keine Hinweise der Karte darunter
+		if (panelW > 0 && mouseX >= panelX && mouseX < panelX + panelW && mouseY >= panelY && mouseY < panelY + panelH) {
+			hoverVillage = null;
+			hovered = null;
+		}
+
 		if (hoverVillage != null) {
-			String text = "NPC-Dorf " + hoverVillage.name() + " (" + hoverVillage.x() + ", " + hoverVillage.z() + ")";
-			int tw = font.width(text);
-			int tx = mouseX + 10, ty = mouseY - 14;
-			g.fill(tx - 3, ty - 3, tx + tw + 3, ty + 11, 0xB0000000);
-			g.drawString(font, text, tx, ty, 0xFFFFE9A6, false);
+			tooltip(g, font, hoverVillage.name(), "NPC-Dorf · " + hoverVillage.x() + ", " + hoverVillage.z(), mouseX, mouseY);
 			hovered = null;
 		}
 
 		// Name des Lehens bzw. der Gruppe unter der Maus
 		if (hovered != null) {
-			String text = title(data, geo, hoverGroup != null ? hoverGroup : groups.group(0, hovered.index()));
-			int tw = font.width(text);
-			int tx = mouseX + 10, ty = mouseY - 14;
-			g.fill(tx - 3, ty - 3, tx + tw + 3, ty + 11, 0xB0000000);
-			g.drawString(font, text, tx, ty, 0xFFFFE9A6, false);
+			String[] text = title(data, geo, hoverGroup != null ? hoverGroup : groups.group(0, hovered.index()));
+			tooltip(g, font, text[0], text[1], mouseX, mouseY);
 		}
 
-		if (sel != null) drawPanel(g, font, data, sel, selGroup != null ? selGroup.members().length : 1);
 	}
 
-	private static String title(OttonienData.Snapshot data, LehenGeometry geo, LehenGroups.Group grp) {
+	/** Name und Zeile darunter für den Hinweis an der Maus: Gefolge oben, Rang und Lehen darunter. */
+	private static String[] title(OttonienData.Snapshot data, LehenGeometry geo, LehenGroups.Group grp) {
 		LehenGeometry.Shape s = geo.shape(grp.root());
 		OttonienData.Region r = data.region(s.id());
 		OttonienData.Faction f = data.owner(s.id());
 		String lehen = r != null ? r.name() : s.id();
-		if (grp.members().length > 1 && f != null) return f.name() + " (" + grp.members().length + " Lehen)";
-		if (f != null) return f.name().equals(lehen) ? lehen : lehen + " – " + f.name();
-		if (r != null && !r.enabled()) return lehen + " (gesperrt)";
-		return lehen + " (frei)";
+		if (grp.members().length > 1 && f != null) return new String[]{f.name(), f.rank() + " · " + grp.members().length + " Lehen"};
+		if (f != null) return new String[]{f.name(), f.rank() + " · " + lehen};
+		if (r != null && !r.enabled()) return new String[]{lehen, "Gesperrtes Lehen"};
+		return new String[]{lehen, "Freies Lehen"};
+	}
+
+	/** Hinweis an der Maus im Aussehen der Anzeige: Name in Pergament, Zeile darunter in hellem Gold. */
+	private static void tooltip(GuiGraphics g, Font font, String head, String sub, int mouseX, int mouseY) {
+		int w = Math.max(font.width(head), font.width(sub)) + 12, h = 26;
+		int x = Math.min(mouseX + 12, g.guiWidth() - w - 2), y = Math.max(2, mouseY - h - 4);
+		Theme.panel(g, x, y, w, h, 0.95f);
+		Theme.text(g, font, head, x + 6, y + 4, Theme.INK, 1, true, 1);
+		Theme.text(g, font, sub, x + 6, y + 14, Theme.SUB, 1, false, 1);
 	}
 
 	private static final Identifier BELL = Identifier.withDefaultNamespace("textures/item/bell.png");
@@ -152,7 +187,7 @@ public final class MapOverlay {
 			if (x < -100 || y < -size || x > g.guiWidth() + 100 || y > g.guiHeight() + size) continue;
 			int bx = x - size / 2, by = y - size / 2;
 			g.blit(RenderPipelines.GUI_TEXTURED, BELL, bx, by, 0, 0, size, size, 16, 16, 16, 16);
-			if (names) outlined(g, font, v.name(), x, by + size + 2, 0xFFFFE08A, 1f);
+			if (names) outlined(g, font, v.name(), x, by + size + 2, 0xFF000000 | Theme.SUB, 1f);
 			if (mouseX >= bx - 2 && mouseX < bx + size + 2 && mouseY >= by - 2 && mouseY < by + size + 2) hover = v;
 		}
 		return hover;
@@ -235,26 +270,33 @@ public final class MapOverlay {
 			if (!place(taken, x - half, by, x + half, by + size + (showName ? 11 : 0))) continue;
 			OttonienData.Region rr = data.region(root.id());
 			Identifier tex = Banners.texture(Banners.forLehen(f != null ? f.banner() : "", rr != null ? rr.name() : ""));
-			int tint = (Math.round(a * (f != null ? 255 : 220)) << 24) | 0xFFFFFF;
+			// freie Lehen treten zurück, damit die besetzten die Karte führen
+			int tint = (Math.round(a * (f != null ? 255 : 150)) << 24) | 0xFFFFFF;
 			if (tex != null) g.blit(RenderPipelines.GUI_TEXTURED, tex, bx, by, 0, 0, size, size, 16, 16, 16, 16, tint);
-			if (showName) outlined(g, font, name, x, by + size + 2, f != null ? 0xFFFFFFFF : 0xFFD8D8D8, a);
+			if (showName) outlined(g, font, name, x, by + size + 2, 0xFF000000 | (f != null ? Theme.INK : 0xCBC2B0), a);
 		}
 	}
 
-	/** Zentrierter Text mit dunklem Rand, damit er auf heller Karte und hellem Gelände lesbar bleibt. */
+	/**
+	 * Zentrierter Name auf der Karte: weicher, halb durchsichtiger Saum ringsum und ein etwas kräftigerer Schatten
+	 * nach unten rechts. Lesbar auf hellem und dunklem Grund, ohne den harten schwarzen Rand von früher.
+	 */
 	private static void outlined(GuiGraphics g, Font font, String text, int cx, int y, int color, float alpha) {
 		int a = Math.round(alpha * (color >>> 24));
 		if (a < 8) return;
 		int x = cx - font.width(text) / 2;
-		int shadow = (Math.round(a * 0.85f) << 24) | 0x101010;
-		g.drawString(font, text, x - 1, y, shadow, false);
-		g.drawString(font, text, x + 1, y, shadow, false);
-		g.drawString(font, text, x, y - 1, shadow, false);
+		int halo = (Math.round(a * 0.42f) << 24) | Theme.SHADOW;
+		int shadow = (Math.round(a * 0.7f) << 24) | Theme.SHADOW;
+		g.drawString(font, text, x - 1, y, halo, false);
+		g.drawString(font, text, x + 1, y, halo, false);
+		g.drawString(font, text, x, y - 1, halo, false);
 		g.drawString(font, text, x, y + 1, shadow, false);
+		g.drawString(font, text, x + 1, y + 1, shadow, false);
 		g.drawString(font, text, x, y, (a << 24) | (color & 0xFFFFFF), false);
 	}
 
-	private static void drawPanel(GuiGraphics g, Font font, OttonienData.Snapshot data, LehenGeometry.Shape s, int count) {
+	private static void drawPanel(GuiGraphics g, Font font, OttonienData.Snapshot data, LehenGeometry.Shape s, int[] members) {
+		int count = members.length;
 		OttonienData.Region r = data.region(s.id());
 		OttonienData.Faction f = data.owner(s.id());
 		String lehen = r != null ? r.name() : s.id();
@@ -271,7 +313,15 @@ public final class MapOverlay {
 			head = f.name();
 			sub = count > 1 ? f.rank() + " · " + count + " Lehen" : f.rank() + " · Lehen " + lehen;
 			lines.add(new Line("Anführer: ", f.leader().isEmpty() ? "–" : f.leader()));
-			lines.add(new Line("Mitglieder: ", String.valueOf(f.members())));
+			// zusammengefasster Bereich: Mitglieder aller Gefolge darin zusammengezählt (jedes Gefolge nur einmal)
+			int total = 0;
+			java.util.Set<String> seen = new java.util.HashSet<>();
+			LehenGeometry geo = LehenState.geometry();
+			for (int m : members) {
+				OttonienData.Faction mf = data.owner(geo.shape(m).id());
+				if (mf != null && seen.add(mf.uuid())) total += mf.members();
+			}
+			lines.add(new Line("Mitglieder: ", seen.size() > 1 ? total + " (" + f.name() + " " + f.members() + ")" : String.valueOf(f.members())));
 			if (f.hasLord()) {
 				lines.add(new Line("Lehnsherr: ", f.lordName()));
 				if (!f.lordNameTop().isEmpty() && !f.lordNameTop().equals(f.lordName())) lines.add(new Line("Oberster Lehnsherr: ", f.lordNameTop()));
@@ -291,44 +341,76 @@ public final class MapOverlay {
 
 		List<FormattedCharSequence> body = new ArrayList<>();
 		for (Line l : lines) {
-			body.addAll(font.split(Component.literal(l.label).withColor(0xAAAAAA).append(Component.literal(l.value).withColor(0xFFFFFF)), textW));
+			body.addAll(font.split(Component.literal(l.label).withColor(Theme.MUTED).append(Component.literal(l.value).withColor(Theme.INK)), textW));
 		}
 		List<FormattedCharSequence> desc = f != null && !f.description().isBlank()
-				? font.split(Component.literal("„" + f.description().trim() + "“").withColor(0xC8B98F), w - 16)
+				? description(font, f.description().trim(), w - 16)
 				: List.of();
-		if (desc.size() > 5) desc = desc.subList(0, 5);
 
-		int headerH = Math.max(36, 10 + 10 + 4 + body.size() * 10);
+		int headerH = Math.max(36, 10 + 10 + 1 + 5 + 4 + body.size() * 10);
 		int h = 8 + headerH + (desc.isEmpty() ? 0 : 4 + desc.size() * 10) + 6;
 		panelX = x;
 		panelY = y;
 		panelW = w;
 		panelH = h;
 
-		int accent = 0xFF000000 | LehenState.shade(LehenState.style().baseRgb()[s.index()], 0.9);
-		g.fill(x, y, x + w, y + h, 0xE0161210);
-		g.fill(x, y, x + w, y + 2, accent);
-		g.renderOutline(x, y, w, h, 0xFF5A4A35);
+		// Einblenden bei neuer Auswahl: kurz, ease-out, ein paar Pixel von oben (gleiche Sprache wie die Anzeige)
+		if (s.index() != panelFor) {
+			panelFor = s.index();
+			panelStart = Theme.now();
+		}
+		float t = Config.get().animations ? Theme.easeOut((Theme.now() - panelStart) / 200f) : 1;
+		var pose = g.pose();
+		pose.pushMatrix();
+		pose.translate(0, (1 - t) * -4);
+
+		Theme.panel(g, x, y, w, h, t);
+		Theme.brackets(g, x + 2, y + 2, w - 4, h - 4, 5, Theme.argb(Theme.GOLD, t));
 
 		String bannerName = Banners.forLehen(f != null ? f.banner() : "", r != null ? r.name() : "");
-		Identifier tex = bannerName.isEmpty() ? null : Banners.texture(bannerName);
-		if (tex != null) g.blit(RenderPipelines.GUI_TEXTURED, tex, x + 8, y + 8, 0, 0, 32, 32, 16, 16, 16, 16);
-		else g.fill(x + 8, y + 8, x + 40, y + 40, 0xFF2A2420);
+		Theme.banner(g, bannerName, x + 8, y + 8, 32, t);
 
 		int ty = y + 8;
-		g.drawString(font, head, textX, ty, 0xFFFFD27A, true);
+		Theme.text(g, font, head, textX, ty, Theme.INK, t, true, 1);
 		ty += 10;
-		g.drawString(font, sub, textX, ty, 0xFF9FD38A, false);
-		ty += 14;
+		Theme.text(g, font, sub, textX, ty, Theme.SUB, t, false, 1);
+		ty += 11;
+		Theme.rule(g, textX, x + w - 10, ty, t, false, true);
+		ty += 5;
+		int textColor = Theme.argb(0xFFFFFF, t);
 		for (FormattedCharSequence seq : body) {
-			g.drawString(font, seq, textX, ty, 0xFFFFFFFF, false);
+			g.drawString(font, seq, textX, ty, textColor, false);
 			ty += 10;
 		}
 		ty = y + 8 + headerH + 4;
 		for (FormattedCharSequence seq : desc) {
-			g.drawString(font, seq, x + 8, ty, 0xFFC8B98F, false);
+			g.drawString(font, seq, x + 8, ty, textColor, false);
 			ty += 10;
 		}
+		pose.popMatrix();
+	}
+
+	private static final int DESC_LINES = 5;
+	private static String descKey;
+	private static List<FormattedCharSequence> descLines = List.of();
+
+	/** Beschreibung auf höchstens fünf Zeilen; ist sie länger, endet sie nach dem letzten ganzen Wort mit „…“. */
+	private static List<FormattedCharSequence> description(Font font, String text, int width) {
+		String key = width + "|" + text;
+		if (key.equals(descKey)) return descLines;
+		String shown = "„" + text + "“";
+		List<FormattedCharSequence> lines = font.split(Component.literal(shown).withColor(Theme.SUB), width);
+		if (lines.size() > DESC_LINES) {
+			String cut = text;
+			do {
+				int space = cut.lastIndexOf(' ');
+				cut = space > 0 ? cut.substring(0, space) : cut.substring(0, Math.max(0, cut.length() - 1));
+				lines = font.split(Component.literal("„" + cut.replaceAll("[\\s,;:.–-]+$", "") + " …“").withColor(Theme.SUB), width);
+			} while (lines.size() > DESC_LINES && !cut.isEmpty());
+		}
+		descKey = key;
+		descLines = lines;
+		return lines;
 	}
 
 	private record Line(String label, String value) {

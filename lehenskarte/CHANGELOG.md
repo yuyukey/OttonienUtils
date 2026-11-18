@@ -1,5 +1,17 @@
 # Changelog – Lehenskarte
 
+## 0.1.7
+
+- Neues Aussehen für alles: Anzeige oben, Infofeld, Hinweise an der Maus, Einstellungen und Auswahl auf der Karte in einem Stil (dunkler Grund, Pergament-Schrift, Gold als Akzent)
+- Fünf Stile für die Anzeige oben, umschaltbar in den Einstellungen: Schlicht (Standard), Banderole, Titel, Tafel und Kompakt
+- Animationen: Die Anzeige blendet beim Betreten eines Lehens gestaffelt ein und beim Verlassen schnell aus; Infofeld und Auswahl auf der Karte blenden beim Anklicken ein. Abschaltbar („Animationen“)
+- Neue Einstellung „Zeigen: Immer / Beim Betreten“: die Anzeige nur ein paar Sekunden nach dem Betreten eines Lehens zeigen
+- Die Anzeige zeigt jetzt Rang · Lehen in der zweiten Zeile und bei freien Lehen das leere Wappen
+- Einstellungen in Reitern (Anzeige, Karte, Allgemein) mit eigenen Schaltern, Auswahlfeldern und Schiebereglern und einer Vorschau des gewählten Stils; ein Klick auf die Vorschau öffnet das Verschieben
+- Karte: Auswahl in Gold statt Weiß, feinerer Rand beim Überfahren, weichere Namen, freie Lehen treten zurück
+- Zusammengefasste Bereiche: Das Infofeld zählt die Mitglieder aller Gefolge darin zusammen
+- Lange Beschreibungen im Infofeld enden mit „…“ statt mitten im Satz
+
 ## 0.1.6
 
 - Neue Grenze von Taunestein (Türfdorf): reicht jetzt bis an Ährstein, die Grenze zu Holdern verläuft gerade nach unten
