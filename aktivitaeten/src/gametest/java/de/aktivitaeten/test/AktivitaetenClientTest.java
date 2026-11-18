@@ -58,6 +58,9 @@ public class AktivitaetenClientTest implements FabricClientGameTest {
 				if (ActivityData.startedAt("lehen_25") == null || ActivityData.startedAt("lehen_6") != null)
 					throw new AssertionError("Beginn neuer Aktivitäten falsch gemerkt");
 			});
+			// neuer Eintrag mitten im Einblenden
+			ctx.waitTicks(2);
+			ctx.takeScreenshot("aktivitaeten-einblenden");
 			// Wappen laden im Hintergrund
 			ctx.waitFor(mc -> de.aktivitaeten.data.Banners.texture("rosenwacht") != null
 					&& de.aktivitaeten.data.Banners.texture("geldern_schwarz_golden") != null

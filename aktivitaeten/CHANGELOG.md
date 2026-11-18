@@ -1,5 +1,14 @@
 # Changelog – Aktivitäten
 
+## 0.1.3
+
+- Neues Aussehen im Stil der Lehenskarte: dunkle Tafel, Pergament-Schrift, Gold als Akzent; der Kopf hebt sich durch eine hellere Tonstufe ab statt durch eine Linie
+- Der Hintergrund bleibt durchsichtig (65 %), einstellbar unter Allgemein → „Hintergrund“ (0–100 %)
+- Sehr hohe Aktivität mit dunkelroter Fläche, kleine in warmem Orange; rechts pulsiert eine Raute statt eines Punkts
+- Animationen: Neue Einträge blenden ein und gleiten kurz herein, beim Betreten der Welt nacheinander; die Liste wächst und schrumpft weich mit. Abschaltbar („Animationen“)
+- Einstellungen in zwei Reitern (Liste, Allgemein) mit eigenen Schaltern und Reglern und einer Vorschau der Liste; ein Klick auf die Vorschau öffnet das Verschieben
+- Verschieben im neuen Stil; die Liste rastet am Bildschirmrand und in der senkrechten Mitte ein
+
 ## 0.1.2
 
 - Die Liste bleibt verborgen, solange du TAB (Spielerliste) gedrückt hältst. Bei Hitboxen bleibt sie sichtbar.

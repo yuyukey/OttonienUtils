@@ -2,20 +2,25 @@ package de.aktivitaeten.gui;
 
 import de.aktivitaeten.Config;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-/** Liste mit der Maus verschieben und mit dem Mausrad oder den Knöpfen größer und kleiner machen. */
+/**
+ * Liste mit der Maus verschieben und mit dem Mausrad oder − / + größer und kleiner machen, im Stil der Lehenskarte.
+ * Nahe am Rand oder an der senkrechten Mitte rastet die Liste ein.
+ */
 public class OverlayMoveScreen extends Screen {
-	private static final int STEP = 10;
+	private static final int STEP = 10, SNAP = 6;
 	private final Screen parent;
 	private final Config cfg = Config.get();
+	private final ActivityHud.Anim anim = new ActivityHud.Anim();
 	private ActivityHud.Box box;
 	private boolean dragging;
 	private double grabX, grabY;
+	/** Eckwinkel um die Liste: blenden beim Überfahren weich ein. */
+	private float hover;
 
 	public OverlayMoveScreen(Screen parent) {
 		super(Component.literal("Aktivitäten verschieben"));
@@ -24,16 +29,20 @@ public class OverlayMoveScreen extends Screen {
 
 	@Override
 	protected void init() {
-		int by = height - 30;
-		addRenderableWidget(Button.builder(Component.literal("−"), b -> resize(-STEP)).bounds(width / 2 - 160, by, 20, 20).build());
-		addRenderableWidget(Button.builder(Component.literal("+"), b -> resize(STEP)).bounds(width / 2 - 136, by, 20, 20).build());
-		addRenderableWidget(Button.builder(Component.literal("Zurücksetzen"), b -> {
+		int y = height / 2 + 14, gap = 4, small = 20, bw = 86;
+		int total = small * 2 + bw * 2 + gap * 3, x = width / 2 - total / 2;
+		addRenderableWidget(new Widgets.Action(x, y, small, 20, "−", () -> resize(-STEP)));
+		x += small + gap;
+		addRenderableWidget(new Widgets.Action(x, y, small, 20, "+", () -> resize(STEP)));
+		x += small + gap;
+		addRenderableWidget(new Widgets.Action(x, y, bw, 20, "Zurücksetzen", () -> {
 			cfg.position = Config.Position.MIDDLE_RIGHT;
 			cfg.overlayX = 1f;
 			cfg.overlayY = 0.5f;
 			cfg.scale = 100;
-		}).bounds(width / 2 - 104, by, 100, 20).build());
-		addRenderableWidget(Button.builder(Component.literal("Fertig"), b -> onClose()).bounds(width / 2 + 4, by, 100, 20).build());
+		}));
+		x += bw + gap;
+		addRenderableWidget(new Widgets.Action(x, y, bw, 20, "Fertig", this::onClose));
 	}
 
 	/** Größe ändern, die Mitte der Liste bleibt dabei ungefähr an ihrer Stelle. */
@@ -50,12 +59,17 @@ public class OverlayMoveScreen extends Screen {
 		cfg.scale = next;
 	}
 
-	/** Freie Lage aus der linken oberen Ecke in GUI-Koordinaten setzen. */
+	/** Freie Lage aus der linken oberen Ecke in GUI-Koordinaten setzen; an Rändern und Mitte einrasten. */
 	private void place(double left, double top, double w, double h) {
 		double spaceX = width - w, spaceY = height - h;
 		cfg.position = Config.Position.CUSTOM;
-		cfg.overlayX = spaceX > 0 ? (float) Mth.clamp(left / spaceX, 0, 1) : 0f;
-		cfg.overlayY = spaceY > 0 ? (float) Mth.clamp(top / spaceY, 0, 1) : 0f;
+		float fx = spaceX > 0 ? (float) Mth.clamp(left / spaceX, 0, 1) : 0f;
+		float fy = spaceY > 0 ? (float) Mth.clamp(top / spaceY, 0, 1) : 0f;
+		if (fx * spaceX < SNAP) fx = 0;
+		if ((1 - fx) * spaceX < SNAP) fx = 1;
+		if (Math.abs(fy - 0.5) * spaceY < SNAP) fy = 0.5f;
+		cfg.overlayX = fx;
+		cfg.overlayY = fy;
 	}
 
 	@Override
@@ -65,18 +79,17 @@ public class OverlayMoveScreen extends Screen {
 
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-		box = ActivityHud.drawPreview(g);
-		boolean hover = dragging || box.contains(mouseX, mouseY);
-		int c = hover ? 0xFFE8C170 : 0x90FFFFFF;
-		g.fill(box.x() - 1, box.y() - 1, box.x() + box.w() + 1, box.y(), c);
-		g.fill(box.x() - 1, box.y() + box.h(), box.x() + box.w() + 1, box.y() + box.h() + 1, c);
-		g.fill(box.x() - 1, box.y(), box.x(), box.y() + box.h(), c);
-		g.fill(box.x() + box.w(), box.y(), box.x() + box.w() + 1, box.y() + box.h(), c);
+		box = ActivityHud.drawPreview(g, anim);
+		float target = dragging || box.contains(mouseX, mouseY) ? 1 : 0;
+		hover += (target - hover) * 0.35f;
+		Theme.brackets(g, box.x() - 4, box.y() - 4, box.w() + 8, box.h() + 8, 6, Theme.argb(Theme.GOLD, 0.35f + 0.65f * hover));
 
-		int ty = height - 64;
-		g.fill(width / 2 - 140, ty - 4, width / 2 + 140, ty + 24, 0xA0000000);
-		g.drawCenteredString(font, "Liste mit der Maus an die gewünschte Stelle ziehen", width / 2, ty, 0xFFFFFFFF);
-		g.drawCenteredString(font, "Mausrad oder − / +: Größe " + cfg.scale + " %", width / 2, ty + 12, 0xFFAAAAAA);
+		String hint = "Liste mit der Maus an die gewünschte Stelle ziehen";
+		String size = "Größe " + cfg.scale + " % · Mausrad oder − / +";
+		int hw = Math.max(font.width(hint), font.width(size)) + 16, hx = width / 2 - hw / 2, hy = height / 2 - 24;
+		Theme.panel(g, hx, hy, hw, 32, 1);
+		Theme.centered(g, font, hint, width / 2, hy + 6, Theme.INK, 1, false, 1);
+		Theme.centered(g, font, size, width / 2, hy + 18, Theme.SUB, 1, false, 1);
 		super.render(g, mouseX, mouseY, delta);
 	}
 

@@ -42,6 +42,10 @@ public final class Config {
 	/** Größe der Liste in Prozent (50–200). */
 	public int scale = 100;
 	public static final int MIN_SCALE = 50, MAX_SCALE = 200;
+	/** Deckkraft des Hintergrunds der Liste in Prozent (0–100); die Schrift bleibt immer voll. */
+	public int backgroundOpacity = 65;
+	/** Einträge blenden weich ein, die Liste wächst und schrumpft weich, der Punkt pulsiert. */
+	public boolean animations = true;
 	/** Nur auf Servern mit „ottonien“ in der Adresse anzeigen. Für Tests im Einzelspieler auf false setzen. */
 	public boolean onlyOnOttonien = true;
 
@@ -66,6 +70,7 @@ public final class Config {
 		if (instance.position == null) instance.position = Position.MIDDLE_RIGHT;
 		instance.maxEntries = Math.clamp(instance.maxEntries, 1, 30);
 		instance.scale = Math.clamp(instance.scale, MIN_SCALE, MAX_SCALE);
+		instance.backgroundOpacity = Math.clamp(instance.backgroundOpacity, 0, 100);
 		instance.overlayX = Math.clamp(instance.overlayX, 0f, 1f);
 		instance.overlayY = Math.clamp(instance.overlayY, 0f, 1f);
 		instance.save();

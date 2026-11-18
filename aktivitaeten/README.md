@@ -6,10 +6,11 @@ Zeigt im Spiel eine kleine Liste, bei welchen Gefolgen bzw. in welchen Lehen von
 - Farblich nach Stärke: kleine Aktivität **orange**, sehr hohe Aktivität **rot** mit roter Fläche; rote stehen immer oben
 - Die Liste bleibt auch bei offenem Chat sichtbar
 - Beginnt während du spielst eine neue Aktivität, steht rechts daneben „neu“ bzw. wie viele Minuten sie schon läuft, und es kommt eine Meldung im Chat (`"notifyNew"`)
-- Frei verschiebbar und skalierbar: `/aktivitaeten verschieben` oder „Verschieben und Größe …“ in den Einstellungen, dann die Liste mit der Maus ziehen und mit dem Mausrad oder − / + die Größe ändern (50–200 %)
+- Frei verschiebbar und skalierbar: `/aktivitaeten verschieben` oder ein Klick auf die Vorschau in den Einstellungen, dann die Liste mit der Maus ziehen und mit dem Mausrad oder − / + die Größe ändern (50–200 %)
 - Alternativ feste Positionen (oben/Mitte, links/rechts) und die Anzahl der Einträge in den Einstellungen
 - Taste zum Ein- und Ausblenden (in den Steuerungseinstellungen unter „Aktivitäten“, standardmäßig nicht belegt)
-- Einstellungen im Spiel über Mod Menu oder `/aktivitaeten einstellungen`
+- Im selben Aussehen wie die Lehenskarte: dunkle Tafel, Pergament-Schrift, Gold als Akzent; neue Einträge blenden weich ein (`"animations"`, abschaltbar)
+- Einstellungen im Spiel über Mod Menu oder `/aktivitaeten einstellungen`, mit Vorschau der Liste
 
 Die Daten kommen jede Minute neu von der öffentlichen API hinter karte.ottonien.com (`mcp-api.ottonien.com`, Feld `player_gathering` der Lehen). Die Wappen kommen aus dem Ottonien-Ressourcenpaket, wie bei der Lehenskarte.
 
@@ -37,6 +38,8 @@ Die Daten kommen jede Minute neu von der öffentlichen API hinter karte.ottonien
 | `scale` | `100` | Größe in Prozent (50–200) |
 | `showWhenEmpty` | `true` | Liste auch zeigen, wenn nirgends etwas los ist |
 | `notifyNew` | `true` | Chat-Meldung bei neuer Aktivität |
+| `backgroundOpacity` | `65` | Deckkraft des Hintergrunds in Prozent (0 = nur Schrift und Wappen) |
+| `animations` | `true` | Einblenden neuer Einträge, weiches Mitwachsen der Liste, pulsierende Raute |
 | `onlyOnOttonien` | `true` | Nur auf Servern mit „ottonien“ in der Adresse |
 
 ## Quellen
