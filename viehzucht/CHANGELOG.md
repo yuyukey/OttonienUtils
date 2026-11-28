@@ -1,5 +1,9 @@
 # Changelog – Viehzucht
 
+## 0.1.7
+
+- Zusammen mit der neuen Mod Gestüt steht der eigene Name deines Pferdes im Kopf der Tafel und darunter der Hinweis zum Benennen. Es bleibt bei einer Tafel neben dem Fadenkreuz.
+
 ## 0.1.6
 
 - Neues Aussehen im Stil der Lehenskarte und von Aktivitäten: dunkle, durchsichtige Tafel, Pergament-Schrift, Gold als Akzent; der Zuchtstatus liegt als getönte Fläche unter dem Kopf statt als Streifen am Rand

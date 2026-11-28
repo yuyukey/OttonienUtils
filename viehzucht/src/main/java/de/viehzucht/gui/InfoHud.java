@@ -2,6 +2,7 @@ package de.viehzucht.gui;
 
 import de.viehzucht.Config;
 import de.viehzucht.ViehzuchtClient;
+import de.viehzucht.api.ViehzuchtApi;
 import de.viehzucht.data.AnimalInfo;
 import de.viehzucht.data.AnimalStore;
 import de.viehzucht.data.AutoQuery;
@@ -41,8 +42,8 @@ public final class InfoHud {
 	}
 
 	/** Alles, was auf der Tafel steht. */
-	private record Card(UUID id, String name, String genderMark, String genderWord, int genderColor, AnimalInfo.State state,
-						String status, boolean estimated, List<Row> rows, String footer) {
+	private record Card(UUID id, String name, int nameColor, String genderMark, String genderWord, int genderColor, AnimalInfo.State state,
+						String status, boolean estimated, List<Row> rows, String footer, String hint) {
 	}
 
 	/** Zustand der Animation; das HUD und jede Vorschau haben einen eigenen. */
@@ -203,7 +204,26 @@ public final class InfoHud {
 		} else {
 			footer = "";
 		}
-		return new Card(e.getUUID(), name(e), mark, word, genderColor, status.state(), capitalize(shortText(status.text())), false, rows, footer);
+		// Andere Mods (z. B. Gestüt) dürfen den Namen im Kopf ersetzen und einen Hinweis anhängen
+		String title = null, hint = null;
+		int titleColor = Theme.INK;
+		for (ViehzuchtApi.CardExtension ext : ViehzuchtApi.extensions()) {
+			try {
+				String t = ext.title(e);
+				if (t != null && title == null) {
+					title = t;
+					titleColor = ext.titleColor(e);
+				}
+				String h = ext.hint(e);
+				if (h != null && hint == null) hint = h;
+			} catch (RuntimeException ex) {
+				ViehzuchtClient.LOGGER.warn("Erweiterung der Tafel fehlgeschlagen", ex);
+			}
+		}
+		String name = name(e);
+		if (title != null && !title.equalsIgnoreCase(name)) footer = footer.isEmpty() ? name : name + " · " + footer;
+		return new Card(e.getUUID(), title != null ? title : name, titleColor, mark, word, genderColor, status.state(),
+				capitalize(shortText(status.text())), false, rows, footer, hint);
 	}
 
 	/** Melkbar, Scherbar, Mastverlust, Leben … mit live laufender Zeit. */
@@ -239,7 +259,7 @@ public final class InfoHud {
 				new Row("Mast", "80/80", Theme.INK, 80, 80, 80),
 				Row.of("Mastverlust", "in 2h 10m", Theme.SUB),
 				Row.of("Melkbar", "Bereit", READY));
-		return new Card(new UUID(0, 1), "Rotvieh Rind", "♀", "Kuh", FEMALE, AnimalInfo.State.READY, "Paarungsbereit", false, rows, "Stand vor 2 Min");
+		return new Card(new UUID(0, 1), "Rotvieh Rind", Theme.INK, "♀", "Kuh", FEMALE, AnimalInfo.State.READY, "Paarungsbereit", false, rows, "Stand vor 2 Min", null);
 	}
 
 	// ------------------------------------------------------------------ Größe und Lage
@@ -254,7 +274,9 @@ public final class InfoHud {
 			w = Math.max(w, rw);
 		}
 		if (!c.footer().isEmpty()) w = Math.max(w, font.width(c.footer()));
-		int h = HEAD_H + STATUS_H + (c.rows().isEmpty() ? 0 : 4 + c.rows().size() * ROW_H) + (c.footer().isEmpty() ? 2 : 4 + 10) + 2;
+		if (c.hint() != null) w = Math.max(w, font.width(c.hint()));
+		int h = HEAD_H + STATUS_H + (c.rows().isEmpty() ? 0 : 4 + c.rows().size() * ROW_H) + (c.footer().isEmpty() ? 2 : 4 + 10) + 2
+				+ (c.hint() != null ? 10 : 0);
 		return new int[]{Math.max(MIN_W, w + 2 * PAD), h};
 	}
 
@@ -341,7 +363,7 @@ public final class InfoHud {
 		g.enableScissor(1, 1, w - 1, h - 1);
 
 		// Kopf: Name links, Geschlecht rechts
-		Theme.text(g, font, c.name(), PAD, 5, Theme.INK, a, true, 1);
+		Theme.text(g, font, c.name(), PAD, 5, c.nameColor(), a, true, 1);
 		if (!c.genderMark().isEmpty()) {
 			int ww = font.width(c.genderWord());
 			Theme.text(g, font, c.genderWord(), w - PAD - ww, 5, Theme.SUB, a, false, 1);
@@ -370,7 +392,12 @@ public final class InfoHud {
 			if (r.barMax() > 0) bar(g, vx - 6 - BAR_W, ty + 2, r, anim, a);
 			ty += ROW_H;
 		}
-		if (!c.footer().isEmpty()) Theme.text(g, font, c.footer(), PAD, ty + (c.rows().isEmpty() ? 2 : 3), Theme.MUTED, a * 0.9f, false, 1);
+		int fy = ty + (c.rows().isEmpty() ? 2 : 3);
+		if (!c.footer().isEmpty()) {
+			Theme.text(g, font, c.footer(), PAD, fy, Theme.MUTED, a * 0.9f, false, 1);
+			fy += 10;
+		}
+		if (c.hint() != null) Theme.text(g, font, c.hint(), PAD, fy, Theme.SUB, a * 0.9f, false, 1);
 		g.disableScissor();
 		g.pose().popMatrix();
 	}
