@@ -1,5 +1,11 @@
 # Changelog – Advanced TAB
 
+## 0.3.0
+
+- Neue Sortierung **Nach Stand**: Das Gefolge mit dem höchsten Stand steht oben (Herzogtum, Grafschaft, Freiherrschaft, Vogtei, Rittergut, Dorf, Kloster, Ungelandet). Die Spieler eines Gefolges bleiben zusammen.
+- Ein Bündnis zählt mit seinem höchsten Gefolge, das gerade online ist; darin steht das höchste Gefolge zuerst
+- Die Einstellung heißt in der Config jetzt `sortMode` (`ONLINE`, `CUSTOM`, `RANK`); die bisherige Wahl wird übernommen
+
 ## 0.2.2
 
 - Gefolge mit gemeinsamem Wappen (z. B. Greifenwald und GreifenwaldSüd) zählen jetzt zu dem Bündnis, in dem eines von ihnen eingetragen ist. Bisher standen ihre Spieler außerhalb des Bündnisses.

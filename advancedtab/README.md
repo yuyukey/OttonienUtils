@@ -6,6 +6,7 @@ Ordnet die Spielerliste (TAB) auf Ottonien nach **Gefolgen** und nach **eigenen 
 - **Eigene Bündnisse:** Fasse in den Einstellungen mehrere Gefolge zusammen, zum Beispiel weil du weißt, dass sie gemeinsam handeln.
 - **Sortierung nach Anzahl online:** Bündnisse und Gefolge ohne Bündnis mit den meisten Spielern online stehen oben, bei Gleichstand alphabetisch. Innerhalb eines Bündnisses steht das größte Gefolge zuerst. Spieler ohne Gefolge stehen am Ende.
 - **Eigene Reihenfolge (optional):** Stellst du in den Einstellungen **Sortierung** auf **Eigene**, stehen deine Bündnisse in der Reihenfolge, die du festlegst, oben. Danach kommen die Gefolge ohne Bündnis, nach Anzahl online. Standardmäßig ist das aus.
+- **Nach Stand (optional):** Bei **Sortierung: Nach Stand** steht das Gefolge mit dem höchsten Stand oben, also zuerst ein Herzogtum, dann die Grafschaften, Freiherrschaften, Vogteien, Rittergüter, Dörfer, Klöster und zuletzt die Ungelandeten. Die Spieler eines Gefolges bleiben zusammen. Ein Bündnis zählt mit seinem höchsten Gefolge, das gerade online ist, und darin steht das höchste Gefolge zuerst. Bei gleichem Stand entscheidet die Anzahl online.
 - **Farbige Rahmen:** Alle Spieler eines Bündnisses stehen in einer Box mit dünnem Rand in der Farbe des Bündnisses, leicht eingefärbt. Die Farbe wählst du pro Bündnis.
 - **Anzahl online:** Unter der Liste steht, wie viele je Bündnis und Gefolge online sind, z. B. „Nordbund 12 · Dragun 5 · ohne Gefolge 3“.
 - Einstellungen im Spiel über Mod Menu oder `/advancedtab einstellungen`
@@ -39,7 +40,7 @@ Ein Gefolge kann nur in einem Bündnis sein. Klickst du ein Gefolge an, das scho
 | `boxes` | `true` | Bündnisse farbig umrahmen |
 | `showCounts` | `true` | Anzahl online unter der Liste zeigen |
 | `onlyOnOttonien` | `true` | Nur auf Servern mit „ottonien“ in der Adresse |
-| `customOrder` | `false` | Bündnisse in der Reihenfolge von `groups` statt nach Anzahl online |
+| `sortMode` | `ONLINE` | Reihenfolge: `ONLINE` (nach Anzahl online), `CUSTOM` (Bündnisse in der Reihenfolge von `groups`) oder `RANK` (nach Stand des Gefolges) |
 | `groups` | leer | Deine Bündnisse: `name`, `factions` (Namen der Gefolge) und `color` (0 = automatisch) |
 
 ## Grenzen

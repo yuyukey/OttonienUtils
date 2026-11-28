@@ -71,10 +71,10 @@ public class SettingsScreen extends Screen {
 		addRenderableWidget(CycleButton.onOffBuilder(c.showCounts).create(leftX + half + GAP, y, total - half - GAP, ROW,
 				Component.literal("Anzahl online"), (b, v) -> c.showCounts = v));
 		y += ROW + GAP;
-		addRenderableWidget(CycleButton.<Boolean>builder(v -> Component.literal(v ? "Eigene" : "Nach Anzahl online"), c.customOrder)
-				.withValues(false, true)
+		addRenderableWidget(CycleButton.<Config.SortMode>builder(m -> Component.literal(m.label), c.sortMode)
+				.withValues(Config.SortMode.values())
 				.create(leftX, y, total, ROW, Component.literal("Sortierung"), (b, v) -> {
-					c.customOrder = v;
+					c.sortMode = v;
 					Config.save();
 					rebuildWidgets();
 				}));
@@ -94,7 +94,7 @@ public class SettingsScreen extends Screen {
 			int count = 0;
 			for (String f : g.factions) count += online.getOrDefault(f.toLowerCase(Locale.ROOT), 0);
 			Component label = Component.literal("■ ").withColor(c.colorOf(g))
-					.append(Component.literal((c.customOrder ? "≡ " : "") + (i == selected ? "▶ " : "") + g.name + " (" + g.factions.size() + ")")
+					.append(Component.literal((c.sortMode == Config.SortMode.CUSTOM ? "≡ " : "") + (i == selected ? "▶ " : "") + g.name + " (" + g.factions.size() + ")")
 							.withStyle(i == selected ? ChatFormatting.GOLD : ChatFormatting.WHITE));
 			Button b = Button.builder(label, btn -> {
 				selected = index;
@@ -245,7 +245,7 @@ public class SettingsScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
-		if (Config.get().customOrder && e.button() == 0) {
+		if (Config.get().sortMode == Config.SortMode.CUSTOM && e.button() == 0) {
 			int i = groupAt(e.x(), e.y());
 			if (i >= 0) {
 				pressIndex = i;
@@ -313,7 +313,7 @@ public class SettingsScreen extends Screen {
 		super.render(g, mouseX, mouseY, partial);
 		g.drawCenteredString(font, title, width / 2, 8, 0xFFFFFFFF);
 		Config c = Config.get();
-		g.drawString(font, c.customOrder && c.groups.size() > 1 ? "Bündnisse (ziehen)" : "Bündnisse", leftX, listTop - 11, SECTION_COLOR);
+		g.drawString(font, c.sortMode == Config.SortMode.CUSTOM && c.groups.size() > 1 ? "Bündnisse (ziehen)" : "Bündnisse", leftX, listTop - 11, SECTION_COLOR);
 		String right = selected >= 0 ? "Gefolge – Klick fügt zu „" + c.groups.get(selected).name + "“ hinzu" : "Gefolge";
 		g.drawString(font, font.plainSubstrByWidth(right, rightW), rightX, listTop - 11, SECTION_COLOR);
 		if (c.groups.isEmpty())

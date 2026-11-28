@@ -30,9 +30,11 @@ public class AdvancedTabClientTest implements FabricClientGameTest {
 				.append(Component.literal(" Freiherr Hans"));
 		check("schraegeteilt_rot_silber".equals(Factions.banner(tabName)), "Wappen nicht erkannt: " + Factions.banner(tabName));
 
-		Factions.set("[{\"name\":\"Nordeck\",\"banner\":\"schrägeteilt_rot_silber\"},{\"name\":\"Greifenwald\",\"banner\":\"z\"},"
-				+ "{\"name\":\"GreifenwaldSüd\",\"banner\":\"z\"},{\"name\":\"Dragun\",\"banner\":\"d\"},{\"name\":\"Eden\",\"banner\":\"e\"},"
-				+ "{\"name\":\"Kreuztal\",\"banner\":\"k\"}]");
+		Factions.set("[{\"name\":\"Nordeck\",\"banner\":\"schrägeteilt_rot_silber\",\"rank_priority\":70},"
+				+ "{\"name\":\"Greifenwald\",\"banner\":\"z\",\"rank_priority\":60},{\"name\":\"GreifenwaldSüd\",\"banner\":\"z\",\"rank_priority\":70},"
+				+ "{\"name\":\"Dragun\",\"banner\":\"d\",\"rank_priority\":50},{\"name\":\"Eden\",\"banner\":\"e\",\"rank_priority\":80},"
+				+ "{\"name\":\"Kreuztal\",\"banner\":\"k\",\"rank_priority\":90}]");
+		check(Factions.rank("Kreuztal") == 90 && Factions.rank("Greifenwald / GreifenwaldSüd") == 70 && Factions.rank("unbekannt") == -1, "Stand aus der API");
 		check("Nordeck".equals(Factions.byBanner().get("schraegeteilt_rot_silber")), "Gefolge-Zuordnung");
 		check("Greifenwald / GreifenwaldSüd".equals(Factions.byBanner().get("z")), "Geteiltes Wappen");
 
@@ -56,6 +58,16 @@ public class AdvancedTabClientTest implements FabricClientGameTest {
 		check(Config.get().groupOf("Greifenwald / GreifenwaldSüd") == sued, "Geteiltes Wappen im Bündnis");
 		Config.get().groups.remove(sued);
 
+		// Nach Stand: Kreuztal (90) vor Eden (80) vor Dragun (50), auch wenn Dragun die meisten online hat; mit Bündnis
+		// zählt dessen höchstes Gefolge, darin das höchste zuerst
+		Config.get().sortMode = Config.SortMode.RANK;
+		Config.Group bund = Config.get().groups.removeFirst();
+		check(names(TabSort.sort(players, P::faction)).equals("k1 a1 e2 d1 d2 d3 n1 n2"), "Nach Stand: " + names(TabSort.sort(players, P::faction)));
+		Config.get().groups.add(bund);
+		check(names(TabSort.sort(players, P::faction)).equals("k1 a1 e2 d1 d2 d3 n1 n2"), "Nach Stand mit Bündnis: " + names(TabSort.sort(players, P::faction)));
+		check(TabSort.counts(players, P::faction).getFirst().label().equals("Bund"), "Zählung nach Stand");
+		Config.get().sortMode = Config.SortMode.ONLINE;
+
 		// Bündnis mit 4 → steht vor Dragun
 		Config.get().groups.getFirst().factions.add("Nordeck");
 		List<P> more = new java.util.ArrayList<>(players);
@@ -64,7 +76,7 @@ public class AdvancedTabClientTest implements FabricClientGameTest {
 
 		// Eigene Reihenfolge: Bündnisse wie in den Einstellungen, auch wenn ein kleineres oben steht
 		Config.get().groups.add(new Config.Group("Nordbund", List.of("Dragun")));
-		Config.get().customOrder = true;
+		Config.get().sortMode = Config.SortMode.CUSTOM;
 		Config.get().groups.add(0, Config.get().groups.removeLast());
 		check(names(TabSort.sort(more, P::faction)).equals("d1 d2 d3 a1 e2 k1 o1 n1 n2"), "Eigene Reihenfolge: " + names(TabSort.sort(more, P::faction)));
 		check(TabSort.counts(more, P::faction).getFirst().label().equals("Nordbund"), "Zählung eigene Reihenfolge");
@@ -90,7 +102,7 @@ public class AdvancedTabClientTest implements FabricClientGameTest {
 		ctx.waitTicks(2);
 		check(Config.get().groups.getFirst().name.equals("Nordbund"), "Ziehen: " + Config.get().groups.getFirst().name);
 		ctx.runOnClient(mc -> mc.setScreen(null));
-		Config.get().customOrder = false;
+		Config.get().sortMode = Config.SortMode.ONLINE;
 
 		// TAB-Liste mit erfundenen Spielern: Bündnis-Rahmen ansehen
 		Config.get().groups.clear();

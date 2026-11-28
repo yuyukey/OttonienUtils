@@ -43,8 +43,25 @@ public final class Config {
 	public boolean boxes = true;
 	/** Nur auf Servern mit „ottonien“ in der Adresse (andere Server behalten ihre Liste). */
 	public boolean onlyOnOttonien = true;
-	/** Bündnisse in der eigenen Reihenfolge (wie in den Einstellungen sortiert) statt nach Anzahl online. */
-	public boolean customOrder = false;
+	/** Reihenfolge der Bündnisse und Gefolge in der Liste. */
+	public enum SortMode {
+		/** Die meisten Spieler online zuerst. */
+		ONLINE("Nach Anzahl online"),
+		/** Bündnisse in der Reihenfolge der Einstellungen. */
+		CUSTOM("Eigene"),
+		/** Höchster Stand zuerst (Herzogtum, Grafschaft, Freiherrschaft …). */
+		RANK("Nach Stand");
+
+		public final String label;
+
+		SortMode(String label) {
+			this.label = label;
+		}
+	}
+
+	public SortMode sortMode = SortMode.ONLINE;
+	/** Nur zum Einlesen alter Einstellungen (bis 0.2.2); wird nicht mehr gespeichert. */
+	public Boolean customOrder;
 	public List<Group> groups = new ArrayList<>();
 
 	public static Config get() {
@@ -106,6 +123,8 @@ public final class Config {
 				AdvancedTabClient.LOGGER.warn("Einstellungen konnten nicht gelesen werden", e);
 			}
 		}
+		if (instance.sortMode == null) instance.sortMode = Boolean.TRUE.equals(instance.customOrder) ? SortMode.CUSTOM : SortMode.ONLINE;
+		instance.customOrder = null;
 		if (instance.groups == null) instance.groups = new ArrayList<>();
 		instance.groups.removeIf(g -> g == null);
 		for (Group g : instance.groups) {

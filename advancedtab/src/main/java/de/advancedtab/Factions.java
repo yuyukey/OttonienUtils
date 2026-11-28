@@ -36,6 +36,8 @@ public final class Factions {
 
 	/** Wappen (normalisiert) → Gefolgename; teilen sich mehrere Gefolge ein Wappen, alle Namen mit „ / “. */
 	private static volatile Map<String, String> byBanner = Map.of();
+	/** Stand je Gefolge (Name klein geschrieben → rank_priority, z. B. Grafschaft 90, Dorf 50). */
+	private static volatile Map<String, Integer> ranks = Map.of();
 	/** Alle Gefolgenamen aus der API, alphabetisch. */
 	private static volatile List<String> all = List.of();
 	private static volatile long lastFetch;
@@ -123,19 +125,35 @@ public final class Factions {
 	public static void set(String json) {
 		Map<String, TreeSet<String>> names = new HashMap<>();
 		TreeSet<String> every = new TreeSet<>(COLLATOR);
+		Map<String, Integer> rank = new HashMap<>();
 		for (JsonElement el : JsonParser.parseString(json).getAsJsonArray()) {
 			JsonObject o = el.getAsJsonObject();
 			String banner = o.has("banner") && !o.get("banner").isJsonNull() ? o.get("banner").getAsString() : "";
 			String name = o.has("name") && !o.get("name").isJsonNull() ? o.get("name").getAsString() : "";
 			if (name.isBlank()) continue;
 			every.add(name);
+			if (o.has("rank_priority") && o.get("rank_priority").isJsonPrimitive())
+				rank.put(name.toLowerCase(Locale.ROOT), o.get("rank_priority").getAsInt());
 			if (!banner.isBlank()) names.computeIfAbsent(normalize(banner), k -> new TreeSet<>(COLLATOR)).add(name);
 		}
 		Map<String, String> out = new HashMap<>();
 		names.forEach((banner, set) -> out.put(banner, String.join(" / ", set)));
 		byBanner = out;
+		ranks = rank;
 		all = new ArrayList<>(every);
 		lastFetch = System.currentTimeMillis();
+	}
+
+	/**
+	 * Stand eines Gefolges (höher = bedeutender), -1 wenn unbekannt. Teilen sich mehrere Gefolge ein Wappen („A / B“),
+	 * zählt der höchste.
+	 */
+	public static int rank(String faction) {
+		if (faction == null) return -1;
+		int best = -1;
+		for (String part : faction.split(" / "))
+			best = Math.max(best, ranks.getOrDefault(part.strip().toLowerCase(Locale.ROOT), -1));
+		return best;
 	}
 
 	public static Map<String, String> byBanner() {
