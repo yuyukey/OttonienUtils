@@ -1,0 +1,16 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "de.gestuet.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"EntityRenderStateMixin",
+		"EntityRendererMixin",
+		"KeyboardHandlerMixin",
+		"HorseAccessor",
+		"LlamaAccessor"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
