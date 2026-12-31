@@ -26,6 +26,9 @@ public final class Tracker {
 
 	private static UUID expected;
 	private static long expectUntil;
+	private static long ownExpectAt;
+	/** Selbst geöffnetes Tier-Menü ist offen: Die Info kommt erst, wenn man darin auf sie klickt. */
+	private static boolean ownMenu;
 	/** Die Abfrage kam von {@link AutoQuery}, nicht vom Spieler. */
 	private static boolean expectedAuto;
 	private static boolean openAuto;
@@ -66,8 +69,25 @@ public final class Tracker {
 	public static void expect(UUID id, boolean auto) {
 		expected = id;
 		expectedAuto = auto;
+		ownMenu = false;
+		if (!auto) ownExpectAt = System.currentTimeMillis();
 		expectUntil = System.currentTimeMillis() + EXPECT_MS;
 		rideRejected = false;
+	}
+
+	static long ownExpectAt() {
+		return ownExpectAt;
+	}
+
+	/** Das Tier-Menü nach einem eigenen Klick: auf die Info warten, solange es offen ist. */
+	static void onOwnMenu() {
+		if (expected != null && !expectedAuto && System.currentTimeMillis() < expectUntil) ownMenu = true;
+	}
+
+	public static void tick() {
+		if (!ownMenu) return;
+		expectUntil = System.currentTimeMillis() + EXPECT_MS;
+		if (Minecraft.getInstance().screen == null) ownMenu = false;
 	}
 
 	public static void cancelExpect(UUID id) {

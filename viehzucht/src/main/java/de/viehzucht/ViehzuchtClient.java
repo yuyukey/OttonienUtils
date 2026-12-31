@@ -155,6 +155,7 @@ public class ViehzuchtClient implements ClientModInitializer {
 		AnimalStore.switchTo(server == null ? "einzelspieler" : server.ip);
 		AnimalStore.tick();
 		if (Tracker.isAnimal(mc.crosshairPickEntity)) Tracker.seen(mc.crosshairPickEntity);
+		Tracker.tick();
 		AutoQuery.tick(mc);
 		Shearing.tick();
 		Analysis.onLook(mc.crosshairPickEntity);

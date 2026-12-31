@@ -33,6 +33,8 @@ public final class AutoQuery {
 	private static final long RESPONSE_TIMEOUT_MS = 3_000L;
 	/** Antwortet der Server zu einem Tier gar nicht, so lange in Ruhe lassen. */
 	private static final long FAILED_BACKOFF_MS = 120_000L;
+	/** So lange nach einer Abfrage gehört ein geöffnetes Tier-Menü noch zu ihr. */
+	private static final long MENU_MS = 10_000L;
 
 	enum Attempt { FLAG, SNEAK }
 
@@ -83,7 +85,22 @@ public final class AutoQuery {
 		ownClickGuardUntil = System.currentTimeMillis() + OWN_CLICK_GUARD_MS;
 	}
 
+	/** Öffnet der Server gerade wegen einer automatischen Abfrage das Tier-Menü (und nicht wegen eines eigenen Klicks)? */
+	static boolean causedMenu() {
+		return System.currentTimeMillis() - lastQueryAt < MENU_MS && Tracker.ownExpectAt() < lastQueryAt;
+	}
+
+	/** Das Menü ist da: Zeit für die Antwort neu zählen. @return false, wenn keine Abfrage mehr darauf wartet */
+	static boolean onMenu() {
+		if (pending == null) return false;
+		pending = new Pending(pending.id, System.currentTimeMillis(), Attempt.SNEAK);
+		Tracker.expect(pending.id, true);
+		return true;
+	}
+
 	public static void reset() {
+		AnimalMenu.reset();
+		lastQueryAt = 0;
 		focused = null;
 		pending = null;
 		cleanup = Cleanup.NONE;
@@ -98,6 +115,7 @@ public final class AutoQuery {
 		long now = System.currentTimeMillis();
 
 		runCleanup(player, connection);
+		AnimalMenu.tick();
 		checkPending(mc, now);
 
 		Entity target = mc.crosshairPickEntity;
@@ -110,7 +128,7 @@ public final class AutoQuery {
 			focused = id;
 			focusedSince = now;
 		}
-		if (pending != null || cleanup != Cleanup.NONE || now - focusedSince < Math.max(0, Config.get().hoverDelayMs)) return;
+		if (pending != null || AnimalMenu.hiddenOpen() || cleanup != Cleanup.NONE || now - focusedSince < Math.max(0, Config.get().hoverDelayMs)) return;
 		if (!needsQuery(id, now)) return;
 		Long until = backoff.get(id);
 		if (until != null && now < until) return;

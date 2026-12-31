@@ -19,9 +19,9 @@ Zeigt auf Ottonien eine kleine Tafel neben dem Fadenkreuz, sobald du ein Tier an
 
 ## So funktioniert es
 
-Ottonien schickt die Infos zu einem Tier nur in den Chat, wenn man es mit **Shift + Rechtsklick** anklickt. Das erledigt die Mod für dich: Visierst du ein Zuchttier kurz an, fragt sie die Info automatisch ab und blendet die Antwort im Chat aus. Sie merkt sich die Infos für genau dieses Tier und zählt die Zeiten selbst weiter. Ein Tier fragt sie höchstens einmal pro Minute neu ab, nach dem Füttern sofort.
+Ottonien schickt die Infos zu einem Tier nur in den Chat, wenn man es mit **Shift + Rechtsklick** anklickt und im Menü „Tierinfo einsehen“ wählt. Das erledigt die Mod für dich: Visierst du ein Zuchttier kurz an, fragt sie die Info automatisch ab und blendet die Antwort im Chat aus. Sie merkt sich die Infos für genau dieses Tier und zählt die Zeiten selbst weiter. Ein Tier fragt sie höchstens einmal pro Minute neu ab, nach dem Füttern sofort.
 
-Damit dabei nichts passiert, fragt die Mod nicht, wenn du ein passendes Futter, eine Leine, eine Schere, einen Eimer, ein Namensschild oder einen Sattel in der Hand hast. Sie fragt auch nicht, wenn du reitest, schleichst, sprintest, gerade etwas benutzt oder eben selbst geklickt hast. Bei Pferden sendet sie kurz „Schleichen“ mit, damit du nicht aufsteigst. Der Ablauf ist von [OttoExtra](https://github.com/Skyfuller1303/OttoExtra) (Skyfuller1303, MIT-Lizenz) übernommen. Mit `/viehzucht auto aus` schaltest du die automatische Abfrage ab, dann geht es wie bisher per Shift + Rechtsklick.
+Damit dabei nichts passiert, fragt die Mod nicht, wenn du ein passendes Futter, eine Leine, eine Schere, einen Eimer, ein Namensschild oder einen Sattel in der Hand hast. Sie fragt auch nicht, wenn du reitest, schleichst, sprintest, gerade etwas benutzt oder eben selbst geklickt hast. Bei Pferden sendet sie kurz „Schleichen“ mit, damit du nicht aufsteigst. Das Tier-Menü, das der Server dabei öffnet, bleibt unsichtbar; mit Shift + Rechtsklick öffnest du es wie gewohnt selbst. Der Ablauf ist von [OttoExtra](https://github.com/Skyfuller1303/OttoExtra) (Skyfuller1303, MIT-Lizenz) übernommen. Mit `/viehzucht auto aus` schaltest du die automatische Abfrage ab, dann geht es wie bisher per Shift + Rechtsklick.
 
 Sitzt du auf einem Pferd, zeigt die Tafel dein eigenes Reittier nicht an.
 

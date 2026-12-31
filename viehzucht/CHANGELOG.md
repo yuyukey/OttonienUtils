@@ -1,5 +1,11 @@
 # Changelog – Viehzucht
 
+## 0.1.8
+
+- Angepasst an das neue Tier-Menü des Servers: Beim Anvisieren öffnet sich kein Fenster mehr. Die Mod holt die Infos im Hintergrund.
+- Shift + Rechtsklick öffnet das Menü weiterhin ganz normal. Klickst du dort auf „Tierinfo einsehen“, übernimmt die Tafel die Werte.
+- Hat dein Tier auf dem Server einen eigenen Namen, steht er in der Tafel.
+
 ## 0.1.7
 
 - Zusammen mit der neuen Mod Gestüt steht der eigene Name deines Pferdes im Kopf der Tafel und darunter der Hinweis zum Benennen. Es bleibt bei einer Tafel neben dem Fadenkreuz.

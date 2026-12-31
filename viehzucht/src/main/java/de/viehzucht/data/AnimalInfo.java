@@ -85,6 +85,12 @@ public final class AnimalInfo {
 			key = key.substring(start).strip();
 			String value = s.substring(colon + 2).strip();
 			if (key.isEmpty()) continue;
+			// „Tiertyp: Reitpferd“ ist die Art (steht schon im Kopf), „Name: -“ heißt ohne eigenen Namen
+			if (key.equalsIgnoreCase("Tiertyp")) {
+				info.name = value;
+				continue;
+			}
+			if (key.equalsIgnoreCase("Name") && value.equals("-")) continue;
 			info.lines.add(new Line(key, value));
 			String k = key.toLowerCase(Locale.ROOT);
 			if (k.equals("geschlecht")) {

@@ -25,6 +25,7 @@ public class ViehzuchtClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		checkParser();
+		registerServerMenu();
 
 		try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
 			world.getServer().runCommand("gamemode creative @a");
@@ -175,6 +176,8 @@ public class ViehzuchtClientTest implements FabricClientGameTest {
 				if (mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst().isShiftKeyDown()) throw new AssertionError("Schleichen nicht gelöst");
 			});
 
+			menuTest(ctx, world, name);
+
 			// Tafel größer und verschoben
 			ctx.runOnClient(mc -> {
 				Config.get().hudScale = 1.5f;
@@ -234,6 +237,112 @@ public class ViehzuchtClientTest implements FabricClientGameTest {
 				if (AnimalStore.size() != before) throw new AssertionError("Nachricht ohne Klick wurde zugeordnet");
 			});
 		}
+	}
+
+	private static volatile int menusOpened, infoClicks;
+	private static volatile boolean answerClicks = true;
+
+	/** Wie der Server: Schleichen + Rechtsklick öffnet „Tier“, der Klick auf das Buch schließt es und schickt die Werte. */
+	private static void registerServerMenu() {
+		net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (level.isClientSide() || !entity.getTags().contains("menue") || !player.isShiftKeyDown()
+					|| hand != net.minecraft.world.InteractionHand.MAIN_HAND || hit != null) return net.minecraft.world.InteractionResult.PASS;
+			var box = new net.minecraft.world.SimpleContainer(9);
+			box.setItem(3, item(net.minecraft.world.item.Items.NAME_TAG, "§aName ändern"));
+			box.setItem(5, item(net.minecraft.world.item.Items.BOOK, "§eTierinfo einsehen"));
+			menusOpened++;
+			player.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, p) -> new net.minecraft.world.inventory.ChestMenu(
+					net.minecraft.world.inventory.MenuType.GENERIC_9x1, id, inv, box, 1) {
+				@Override
+				public void clicked(int slot, int button, net.minecraft.world.inventory.ClickType type, net.minecraft.world.entity.player.Player who) {
+					if (slot != 5) return;
+					infoClicks++;
+					if (!answerClicks) return;
+					((net.minecraft.server.level.ServerPlayer) who).closeContainer();
+					for (String l : List.of(DASH, "- Rotvieh Rind", "Tiertyp: Rotvieh Rind", "Name: -", "⚥  Geschlecht: Kuh (Weiblich)", "🍽 Mast: 41/80", "❤ Zuchtbereit: Mast 41/80", DASH))
+						who.displayClientMessage(Component.literal(l), false);
+				}
+			}, Component.literal("§2Tier")));
+			return net.minecraft.world.InteractionResult.SUCCESS;
+		});
+	}
+
+	private static net.minecraft.world.item.ItemStack item(net.minecraft.world.item.Item i, String name) {
+		var s = new net.minecraft.world.item.ItemStack(i);
+		s.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(name));
+		return s;
+	}
+
+	/** Nur dieses eine Tier wieder unbekannt machen, damit die Mod es neu abfragt. */
+	private static void forget(ClientGameTestContext ctx) {
+		ctx.runOnClient(mc -> {
+			AnimalInfo i = AnimalStore.get(mc.crosshairPickEntity.getUUID());
+			i.capturedAt = 0;
+			i.mast = -1;
+		});
+	}
+
+	private static void menuTest(ClientGameTestContext ctx, TestSingleplayerContext world, String name) {
+		boolean[] shown = new boolean[1];
+		net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+			if (screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen) shown[0] = true;
+		});
+		world.getServer().runCommand("kill @e[tag=neu]");
+		world.getServer().runCommand("execute as @p at @s run summon cow ~ ~ ~-3 {NoAI:1b,Tags:[\"menue\",\"menue1\"]," + name + "}");
+		look(ctx, "menue1");
+		ctx.waitFor(mc -> AnimalStore.get(mc.crosshairPickEntity.getUUID()) != null && AnimalStore.get(mc.crosshairPickEntity.getUUID()).mast == 41, 160);
+		ctx.waitTicks(10);
+		ctx.runOnClient(mc -> {
+			if (shown[0] || mc.screen != null) throw new AssertionError("Tier-Menü war sichtbar");
+			if (infoClicks != 1) throw new AssertionError("Klicks auf die Info: " + infoClicks);
+			if (de.viehzucht.data.AnimalMenu.hiddenOpen()) throw new AssertionError("Menü noch offen");
+			AnimalInfo i = AnimalStore.get(mc.crosshairPickEntity.getUUID());
+			if (!"Rotvieh Rind".equals(i.name) || i.line("Tiertyp", "Name") != null) throw new AssertionError("Neue Zeilen: " + i.name);
+			var sp = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
+			if (sp.containerMenu != sp.inventoryMenu) throw new AssertionError("Server hält das Menü für offen");
+			if (sp.isShiftKeyDown()) throw new AssertionError("Server hält Spieler für schleichend");
+			i.mast = -1;
+		});
+		ctx.takeScreenshot("viehzucht-6b-ohne-menue");
+		// Chat aufgemacht, während die Antwort kommt: bleibt offen
+		forget(ctx);
+		int before = menusOpened;
+		ctx.waitFor(mc -> AutoQuery.sentCount() > 0 && menusOpened > before, 160);
+		ctx.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false)));
+		ctx.waitTicks(20);
+		ctx.runOnClient(mc -> {
+			if (!(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)) throw new AssertionError("Chat wurde geschlossen");
+			mc.setScreen(null);
+		});
+		// Server antwortet nicht auf den Klick: Menü trotzdem schließen
+		answerClicks = false;
+		forget(ctx);
+		int clicks = infoClicks;
+		ctx.waitFor(mc -> infoClicks > clicks, 160);
+		ctx.waitTicks(45);
+		ctx.runOnClient(mc -> {
+			var sp = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
+			if (shown[0] || sp.containerMenu != sp.inventoryMenu || de.viehzucht.data.AnimalMenu.hiddenOpen()) throw new AssertionError("Menü ohne Antwort nicht geschlossen");
+		});
+		ctx.waitTicks(30);
+		answerClicks = true;
+		// Eigener Shift + Rechtsklick: Menü sichtbar, Info zählt auch nach längerem Warten
+		ctx.getInput().holdKey(o -> o.keyShift);
+		ctx.waitTicks(3);
+		look(ctx, "menue1");
+		ctx.getInput().pressKey(o -> o.keyUse);
+		ctx.waitFor(mc -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen, 60);
+		ctx.getInput().releaseKey(o -> o.keyShift);
+		ctx.waitTicks(80);
+		ctx.takeScreenshot("viehzucht-6c-eigenes-menue");
+		ctx.runOnClient(mc -> mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, 5, 0, net.minecraft.world.inventory.ClickType.PICKUP, mc.player));
+		ctx.waitTicks(10);
+		ctx.runOnClient(mc -> {
+			if (mc.screen != null) throw new AssertionError("Eigenes Menü nicht zu");
+			var i = AnimalStore.get(mc.crosshairPickEntity.getUUID());
+			if (i == null || i.mast != 41) throw new AssertionError("Info aus eigenem Menü nicht übernommen");
+		});
+		world.getServer().runCommand("kill @e[tag=menue]");
 	}
 
 	private static void look(ClientGameTestContext ctx, String tag) {
