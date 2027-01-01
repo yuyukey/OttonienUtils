@@ -1,5 +1,12 @@
 # Changelog – Schreibstube
 
+## 0.3.0
+
+- Verzierte Anfangsbuchstaben selbst setzen: Cursor in den Absatz stellen und auf das rote „A“ in der Formatierungsleiste klicken. Geht für beliebig viele Absätze und auf jeder Seite, noch ein Klick nimmt die Verzierung weg. Ohne eigene Auswahl wird wie bisher automatisch ein Buchstabe auf der ersten Seite verziert.
+- Briefe mit Zierbuchstaben (𝒲ℯ𝓇𝓉ℯ𝓇) sind auf Pergament lesbar und erscheinen in gotischer Schrift statt als leere Kästchen
+- „Im Editor öffnen“ und „Übernehmen“ machen daraus gewöhnliche Buchstaben
+- Zeichen, die der gotischen Schrift fehlen, zeigt Minecrafts Ersatzschrift
+
 ## 0.2.0
 
 - Briefe öffnen sich auf Pergament in gotischer Schrift mit verziertem erstem Buchstaben

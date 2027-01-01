@@ -166,7 +166,8 @@ def fonts():
         with open(os.path.join(out, f"{o}.json"), "w") as j:
             json.dump({"providers": [
                 *({"type": "ttf", "file": f"schreibstube:hand/{t}.ttf", "size": size, "oversample": o, "shift": [0, 0]} for t in (hand, "unifrakturmaguntia")),
-                {"type": "reference", "id": "minecraft:include/default"}]}, j)
+                {"type": "reference", "id": "minecraft:include/default"},
+                {"type": "reference", "id": "minecraft:include/unifont"}]}, j)
 
 
 def letters(font):

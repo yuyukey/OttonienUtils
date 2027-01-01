@@ -129,7 +129,7 @@ public final class HeldLetter {
 		WrittenBookContent written = s.get(DataComponents.WRITTEN_BOOK_CONTENT);
 		WritableBookContent writable = s.get(DataComponents.WRITABLE_BOOK_CONTENT);
 		if (written != null) {
-			for (Component page : written.getPages(false)) pages.add(toRich(page));
+			for (Component page : written.getPages(false)) pages.add(toRich(page).readable());
 		} else if (writable != null) {
 			for (Filterable<String> page : writable.pages()) pages.add(RichText.parseLegacy(page.raw(), false));
 		}

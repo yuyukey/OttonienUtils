@@ -5,6 +5,7 @@ Briefe für Ottonien schreiben, bequem wie in einem Textprogramm. Statt jede Zei
 - **Öffnen:** Rechtsklick mit „Pergament und Feder“ (Phantomhaut) in der Hand, `/schreibstube` oder eine eigene Taste (Steuerung → „Schreibstube“, standardmäßig nicht belegt)
 - **Schreiben wie gewohnt:** Text markieren mit der Maus oder mit Umschalt + Pfeiltasten, Doppelklick markiert ein Wort, Strg+A, Strg+C/X/V, Strg+Z/Y, Strg+Pfeil springt wortweise
 - **Formatieren:** Text markieren und oben eine Farbe oder **B** / *I* / U / S / ? (Geheimschrift) anklicken, oder Strg+B, Strg+I, Strg+U. Ohne Markierung gilt die Formatierung für das, was du als Nächstes tippst. ✕ entfernt die Formatierung.
+- **Verzieren:** Das rote „A“ macht den ersten Buchstaben des Absatzes, in dem der Cursor steht, zu einem großen verzierten Anfangsbuchstaben. Das geht für mehrere Absätze und auf jeder Seite; noch ein Klick nimmt ihn weg. Wer die Mod (ab 0.3.0) nicht hat, sieht den Buchstaben fett und unterstrichen.
 - **Einfügen und Kopieren mit Formatierung:** eingefügte `&6`/`&l`-Codes werden zu Farbe und Stil; Strg+C nimmt die Formatierung als &-Codes mit, Strg+Umschalt+C kopiert nur den Text
 - **Buchvorschau:** rechts siehst du jede Buchseite so, wie der Server sie füllt (blättern mit den Pfeilen oder dem Mausrad). Würde eine Seite im Buch unten abgeschnitten, gibt es einen Hinweis.
 - **Seitenwechsel im Text:** schon beim Tippen erscheint links eine Linie „Seite 2“, „Seite 3“ … genau dort, wo der Server eine neue Buchseite beginnt

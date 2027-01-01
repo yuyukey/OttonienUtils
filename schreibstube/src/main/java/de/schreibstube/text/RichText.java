@@ -3,6 +3,7 @@ package de.schreibstube.text;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Style;
 
+import java.text.Normalizer;
 import java.util.Arrays;
 
 /**
@@ -18,6 +19,8 @@ public final class RichText {
 	public static final int COLOR_MASK = 0x1F;
 	public static final int BOLD = 1 << 5, ITALIC = 1 << 6, UNDERLINE = 1 << 7, STRIKE = 1 << 8, OBFUSCATED = 1 << 9;
 	public static final int FLAG_MASK = BOLD | ITALIC | UNDERLINE | STRIKE | OBFUSCATED;
+	/** So steht ein verzierter Buchstabe im Brief: als einziger fett und unterstrichen, am Anfang eines Absatzes. */
+	public static final int DECORATED = BOLD | UNDERLINE;
 	private static final String COLOR_CODES = "0123456789abcdef";
 	/** Reihenfolge der Stil-Codes beim Ausgeben. */
 	private static final int[] FLAGS = {BOLD, ITALIC, UNDERLINE, STRIKE, OBFUSCATED};
@@ -115,6 +118,43 @@ public final class RichText {
 		if (o.length() != length() || !o.chars.toString().contentEquals(chars)) return false;
 		for (int i = 0; i < length(); i++) if (styles[i] != o.styles[i]) return false;
 		return true;
+	}
+
+	/** Ist das Zeichen an dieser Stelle als verzierter Anfangsbuchstabe markiert? */
+	public boolean decorated(int i) {
+		if (i < 0 || i >= length() || !marked(i) || !Character.isLetter(charAt(i)) || (styles[i] & OBFUSCATED) != 0) return false;
+		if (i + 1 < length() && !isBreak(charAt(i + 1)) && marked(i + 1)) return false; // ganzes Wort so formatiert
+		for (int k = i - 1; k >= 0 && !isBreak(charAt(k)); k--) if (charAt(k) != ' ') return false;
+		return true;
+	}
+
+	private boolean marked(int i) {
+		return (styles[i] & DECORATED) == DECORATED;
+	}
+
+	private static boolean isBreak(char c) {
+		return c == '\n' || c == PAGE_BREAK;
+	}
+
+	/** Zierbuchstaben aus Unicode (𝒲ℯ𝓇𝓉ℯ𝓇, Ｗｅｒｔｅｒ, Ⓦ) als gewöhnliche Buchstaben, denn nur die kennt die gotische Schrift. */
+	public RichText readable() {
+		if (chars.chars().noneMatch(c -> fancy(c) || Character.isHighSurrogate((char) c))) return this;
+		RichText t = new RichText();
+		int i = 0;
+		while (i < length()) {
+			int cp = chars.codePointAt(i);
+			String s = Character.toString(cp);
+			t.append(fancy(cp) ? Normalizer.normalize(s, Normalizer.Form.NFKC) : s, styles[i]);
+			i += Character.charCount(cp);
+		}
+		return t;
+	}
+
+	private static boolean fancy(int cp) {
+		return cp >= 0x1D400 && cp <= 0x1D7FF // Schreibschrift, Fraktur, fett …
+				|| cp >= 0x2100 && cp <= 0x214F && Character.isLetter(cp) // dort fehlende wie ℯ, ℋ, ℭ
+				|| cp >= 0xFF01 && cp <= 0xFF5E // breite Buchstaben
+				|| cp >= 0x24B6 && cp <= 0x24E9; // Buchstaben im Kreis
 	}
 
 	// ------------------------------------------------------------ Stile

@@ -357,9 +357,14 @@ public class RichTextEditor {
 	}
 
 	private int styleBefore(int pos) {
-		if (pos > 0 && !isBreakChar(text.charAt(pos - 1))) return text.styleAt(pos - 1);
-		if (pos < text.length() && !isBreakChar(text.charAt(pos))) return text.styleAt(pos);
+		if (pos > 0 && !isBreakChar(text.charAt(pos - 1))) return plainStyle(pos - 1);
+		if (pos < text.length() && !isBreakChar(text.charAt(pos))) return plainStyle(pos);
 		return 0;
+	}
+
+	/** Die Verzierung gilt nur für den einen Buchstaben, beim Weitertippen läuft sie nicht mit. */
+	private int plainStyle(int i) {
+		return text.decorated(i) ? text.styleAt(i) & ~RichText.DECORATED : text.styleAt(i);
 	}
 
 	/** Ersetzt die Markierung durch {@code ins}. */
@@ -426,6 +431,44 @@ public class RichTextEditor {
 		}
 		boolean remove = all;
 		applyStyle(s -> remove ? s & ~flag : s | flag);
+	}
+
+	/**
+	 * Ersten Buchstaben des Absatzes verzieren, oder die Verzierung wieder wegnehmen.
+	 * @return Hinweis, warum es nicht geht, sonst null
+	 */
+	public String toggleDecorated() {
+		int i = paragraphLetter();
+		if (i >= text.length() || !Character.isLetter(text.charAt(i))) return "Verzieren: Der Absatz muss mit einem Buchstaben beginnen";
+		RichText old = text.copy();
+		if (text.decorated(i)) text.setStyle(i, text.styleAt(i) & ~RichText.DECORATED);
+		else {
+			text.setStyle(i, text.styleAt(i) & ~RichText.OBFUSCATED | RichText.DECORATED);
+			if (!text.decorated(i)) {
+				text = old;
+				return "Verzieren: geht nicht, wenn der Absatz schon fett und unterstrichen ist";
+			}
+		}
+		RichText now = text;
+		text = old;
+		pushUndo();
+		text = now;
+		typingStyle = styleBefore(cursor);
+		changed(false);
+		return null;
+	}
+
+	/** Ist der Absatz, in dem der Cursor steht, verziert? */
+	public boolean decorated() {
+		return text.decorated(paragraphLetter());
+	}
+
+	/** Erstes Zeichen nach den Leerzeichen am Anfang des Absatzes. */
+	private int paragraphLetter() {
+		int i = selStart();
+		while (i > 0 && !isBreakChar(text.charAt(i - 1))) i--;
+		while (i < text.length() && text.charAt(i) == ' ') i++;
+		return i;
 	}
 
 	public void setColor(int color) {

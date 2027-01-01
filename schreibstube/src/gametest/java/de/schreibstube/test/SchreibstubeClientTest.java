@@ -341,6 +341,25 @@ public class SchreibstubeClientTest implements FabricClientGameTest {
 		ctx.runOnClient(mc -> {
 			if (!parchment(mc).sheet().hasCap()) throw new AssertionError("Kurzer Brief ohne verzierten Anfang");
 		});
+		// Gemeldeter Brief aus Zierbuchstaben: lesbar, gotisch und mit verziertem Anfang, auch im Editor
+		String fancy = "𝒲ℯ𝓇𝓉ℯ𝓇 ℱ𝓇ℯ𝒾𝒽ℯ𝓇𝓇, ℬ𝓇𝒾ℯ𝒻 ℳℴ𝓇ℊℯ𝓃 ℰ𝓊𝒸𝒽 ⨋⨎⨠⨮";
+		String plain = "Werter Freiherr, Brief Morgen Euch ⨋⨎⨠⨮";
+		openLetter(ctx, world, "Yuyukey", "\"" + fancy + "\"");
+		ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(30);
+		ctx.takeScreenshot("hd-zierbuchstaben");
+		ctx.runOnClient(mc -> {
+			if (!parchment(mc).sheet().hasCap()) throw new AssertionError("Zierbuchstaben ohne verzierten Anfang");
+			String got = HeldLetter.importable(mc.player.getMainHandItem()).orElseThrow().plain();
+			if (!got.equals(plain)) throw new AssertionError("Zierbuchstaben: " + got);
+			// Gewöhnliche Sonderzeichen und Stile bleiben
+			RichText t = RichText.parseLegacy("½ ™ ß „ä“ …§l𝒲e", false).readable();
+			if (!t.toLegacy('§').equals("½ ™ ß „ä“ …§lWe")) throw new AssertionError("Verändert: " + t.toLegacy('§'));
+			if (mc.font.width(net.minecraft.network.chat.Component.literal("⨋").withStyle(de.schreibstube.hand.Hand.style(4))) <= 0) throw new AssertionError("Ersatzschrift fehlt");
+		});
+		openLetter(ctx, world, "Yuyukey", "\"" + LONG + LONG + "\"");
+		ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(30);
 		ctx.runOnClient(mc -> {
 			if (!parchment(mc).sheet().fits()) throw new AssertionError("Lange Seite passt nicht aufs Blatt");
 			mc.setScreen(new LetterScreen(null));
@@ -348,6 +367,50 @@ public class SchreibstubeClientTest implements FabricClientGameTest {
 		});
 		ctx.waitTicks(5);
 		ctx.takeScreenshot("hd-vorschau");
+		// Anfangsbuchstaben selbst verzieren: drei kurze Absätze hintereinander und einer auf Seite 2
+		String[] made = new String[1];
+		ctx.runOnClient(mc -> {
+			var ed = ((LetterScreen) mc.screen).editor();
+			ed.setText(RichText.parseLegacy("Werter Freund,\nhabt Dank für Euren Brief.\nEuer Bote kam gestern.\nGehabt Euch wohl.\fOstern sehen wir uns.", false), false);
+			for (String word : new String[]{"Freund", "Bote", "Euch wohl", "sehen"}) {
+				int at = ed.text().plain().indexOf(word);
+				ed.select(at, at);
+				if (ed.decorated()) throw new AssertionError("Schon verziert: " + word);
+				if (ed.toggleDecorated() != null || !ed.decorated()) throw new AssertionError("Nicht verziert: " + word);
+			}
+			// Wegnehmen, rückgängig, und beim Weitertippen läuft die Verzierung nicht mit
+			ed.toggleDecorated();
+			if (ed.decorated()) throw new AssertionError("Verzierung bleibt");
+			ed.undo();
+			if (!ed.decorated()) throw new AssertionError("Rückgängig");
+			ed.select(1, 1);
+			if (ed.currentStyle() != 0) throw new AssertionError("Verzierung läuft mit");
+			ed.select(0, 0);
+			made[0] = de.schreibstube.text.Courier.plan(ed.text(), List.of()).pages().stream()
+					.map(p -> "\"" + p.replace("\n", "\\n") + "\"").collect(java.util.stream.Collectors.joining(","));
+			RichText whole = RichText.parseLegacy("§l§nErlass", false);
+			if (whole.decorated(0)) throw new AssertionError("Fett unterstrichene Überschrift gilt als verziert");
+		});
+		ctx.waitTicks(5);
+		ctx.takeScreenshot("hd-verzieren-editor");
+		// So kommt der Brief beim Empfänger an
+		openLetter(ctx, world, "Yuyukey", made[0]);
+		ctx.runOnClient(mc -> {
+			if (parchment(mc).sealed()) parchment(mc).mouseClicked(new net.minecraft.client.input.MouseButtonEvent(0, 0, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+		});
+		ctx.waitTicks(30);
+		ctx.takeScreenshot("hd-verzieren-brief");
+		ctx.runOnClient(mc -> {
+			if (parchment(mc).sheet().caps() != 3 || !parchment(mc).sheet().fits()) throw new AssertionError("Verziert auf Seite 1: " + parchment(mc).sheet().caps());
+		});
+		ctx.getInput().pressKey(GLFW.GLFW_KEY_RIGHT);
+		ctx.waitTicks(5);
+		ctx.takeScreenshot("hd-verzieren-seite2");
+		ctx.runOnClient(mc -> {
+			if (parchment(mc).sheet().caps() != 1) throw new AssertionError("Verziert auf Seite 2: " + parchment(mc).sheet().caps());
+			mc.setScreen(new LetterScreen(null));
+		});
+		ctx.waitTicks(3);
 		ctx.runOnClient(mc -> ((LetterScreen) mc.screen).editor().setText(new RichText(), false));
 		ctx.getInput().resizeWindow(3840, 2160);
 		openLetter(ctx, world, "Yuyukey", "\"" + LONG + "\"");

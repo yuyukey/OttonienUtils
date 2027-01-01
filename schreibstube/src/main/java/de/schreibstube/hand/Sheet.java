@@ -35,7 +35,7 @@ public final class Sheet {
 	private record Cap(String letter, int x, int y, int size) {
 	}
 
-	private record Layout(List<Word> words, Cap cap, int size, int height) {
+	private record Layout(List<Word> words, List<Cap> caps, int size, int height) {
 	}
 
 	private String key = "";
@@ -56,14 +56,20 @@ public final class Sheet {
 	}
 
 	public boolean hasCap() {
-		return layout != null && layout.cap != null;
+		return caps() > 0;
+	}
+
+	/** Verzierte Buchstaben auf der letzten Seite (für Tests). */
+	public int caps() {
+		return layout == null ? 0 : layout.caps.size();
 	}
 
 	/** Passt diese Seite mindestens in Schriftgröße {@code size} auf ein Blatt der Höhe h (GUI-Einheiten)? */
 	public static boolean fits(RichText page, boolean first, int h, int size) {
+		page = page.readable();
 		Minecraft mc = Minecraft.getInstance();
 		int scale = mc.getWindow().getGuiScale(), pw = Math.round(h * RATIO) * scale;
-		Layout l = fitLayout(mc.font, page, first && Config.get().initials, pw - 2 * Math.round(pw * .115f), Math.round(h * scale * .815f));
+		Layout l = fitLayout(mc.font, page, capsOf(page, first), pw - 2 * Math.round(pw * .115f), Math.round(h * scale * .815f));
 		return l.height >= 0 && l.size >= size;
 	}
 
@@ -72,6 +78,7 @@ public final class Sheet {
 	 * @param first erste Seite des Briefs (bekommt den verzierten Anfang)
 	 */
 	public void draw(GuiGraphics g, RichText page, String sender, boolean first, int number, int total, int x, int y, int h) {
+		page = page.readable();
 		int w = Math.round(h * RATIO);
 		g.blit(RenderPipelines.GUI_TEXTURED, gui("pergament_" + Integer.remainderUnsigned(Hand.hash(sender) + number, 3)),
 				x, y, 0, 0, w, h, TEX_W, TEX_H, TEX_W, TEX_H);
@@ -80,11 +87,12 @@ public final class Sheet {
 		int scale = mc.getWindow().getGuiScale();
 		int pw = w * scale, ph = h * scale;
 		int mx = Math.round(pw * .115f), top = Math.round(ph * .085f), areaW = pw - 2 * mx, areaH = Math.round(ph * .815f);
-		boolean cap = first && Config.get().initials;
-		String k = cap + "|" + areaW + "x" + areaH + "|" + page.toLegacy('§');
+		String k = first + "|" + Config.get().initials + "|" + areaW + "x" + areaH + "|" + page.toLegacy('§');
 		if (!k.equals(key)) {
 			key = k;
-			layout = fitLayout(mc.font, page, cap, areaW, areaH);
+			layout = fitLayout(mc.font, page, capsOf(page, first), areaW, areaH);
+			// Zu viele verzierte Buchstaben für ein Blatt: lieber schlicht als unten abgeschnitten
+			if (layout.height < 0) layout = fitLayout(mc.font, page, List.of(), areaW, areaH);
 		}
 
 		var pose = g.pose();
@@ -92,7 +100,7 @@ public final class Sheet {
 		pose.translate(x, y);
 		pose.scale(1f / scale, 1f / scale);
 		pose.translate(mx, top);
-		if (layout.cap != null) drawCap(g, mc.font, layout.cap, sender);
+		for (Cap cap : layout.caps) drawCap(g, mc.font, cap, sender);
 		int ink = Hand.ink(sender);
 		// Fett: mit breiterer Feder, also um einzelne Bildpunkte versetzt (Minecraft versetzt um eine ganze Einheit, das wirkt doppelt)
 		int nib = Math.max(1, Math.round(layout.size * .3f));
@@ -136,24 +144,24 @@ public final class Sheet {
 		drawScaled(g, font, c, tx, ty, s, 0xFFFBEBC0);
 	}
 
-	private static Layout fitLayout(Font font, RichText page, boolean cap, int w, int h) {
+	private static Layout fitLayout(Font font, RichText page, List<Integer> caps, int w, int h) {
+		page = unmarked(page);
 		// Nicht größer als nötig: eine Zeile soll ungefähr so viel fassen wie im Buch
 		int max = Hand.fit(w / 100f);
 		Layout l = null;
 		for (int i = Hand.SIZES.length - 1; i >= 0; i--) {
 			int size = Hand.SIZES[i];
 			if (size > max) continue;
-			l = layout(font, page, cap, w, size);
+			l = layout(font, page, caps, w, size);
 			if (l.height <= h) return l;
 		}
-		return new Layout(l.words, l.cap, l.size, -1);
+		return new Layout(l.words, l.caps, l.size, -1);
 	}
 
-	private static Layout layout(Font font, RichText page, boolean wantCap, int w, int size) {
+	private static Layout layout(Font font, RichText page, List<Integer> capsAt, int w, int size) {
 		int lh = Math.round(LINE * size);
-		int capAt = wantCap ? capIndex(page) : -1;
 		List<Word> words = new ArrayList<>();
-		Cap cap = null;
+		List<Cap> caps = new ArrayList<>();
 		int x = 0, line = 0, capLines = 0, indent = 0;
 		int i = 0, n = page.length();
 		while (n > 0 && Character.isWhitespace(page.charAt(n - 1))) n--;
@@ -169,9 +177,10 @@ public final class Sheet {
 				x = capLines > 0 ? indent : 0;
 				continue;
 			}
-			if (i == capAt) {
+			if (capsAt.contains(i)) {
+				line += capLines; // unter dem vorigen verzierten Buchstaben anfangen
 				int s = Math.round((CAP_LINES - .25f) * lh);
-				cap = new Cap(String.valueOf(Character.toUpperCase(c)), 0, line * lh, s);
+				caps.add(new Cap(String.valueOf(Character.toUpperCase(c)), 0, line * lh, s));
 				capLines = CAP_LINES;
 				indent = s + 3 * size;
 				x = indent;
@@ -205,8 +214,24 @@ public final class Sheet {
 			i = stop;
 		}
 		int lines = line + 1;
-		if (cap != null) lines = Math.max(lines, cap.y / lh + CAP_LINES);
-		return new Layout(words, cap, size, lines * lh);
+		if (!caps.isEmpty()) lines = Math.max(lines, caps.getLast().y / lh + CAP_LINES);
+		return new Layout(words, caps, size, lines * lh);
+	}
+
+	/** Stellen der verzierten Buchstaben: die vom Schreiber gewählten, sonst einer am Anfang des Briefs. */
+	private static List<Integer> capsOf(RichText page, boolean first) {
+		List<Integer> out = new ArrayList<>();
+		if (!Config.get().initials) return out;
+		for (int i = 0; i < page.length(); i++) if (page.decorated(i)) out.add(i);
+		if (out.isEmpty() && first && capIndex(page) >= 0) out.add(capIndex(page));
+		return out;
+	}
+
+	/** Die Markierung selbst (fett und unterstrichen) soll auf Pergament nie zu sehen sein. */
+	private static RichText unmarked(RichText page) {
+		RichText out = page.copy();
+		for (int i = 0; i < page.length(); i++) if (page.decorated(i)) out.setStyle(i, page.styleAt(i) & ~RichText.DECORATED);
+		return out;
 	}
 
 	/** Der verzierte Buchstabe steht am ersten längeren Absatz, also nicht an der Anrede. Gibt es keinen, ganz vorn. */

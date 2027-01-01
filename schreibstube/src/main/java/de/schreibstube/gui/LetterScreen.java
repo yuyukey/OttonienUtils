@@ -130,6 +130,24 @@ public class LetterScreen extends Screen {
 				g.drawCenteredString(font, "✂", x + w / 2, y + 2, 0xFF6B4A23);
 			}
 		});
+		tx += 18;
+		addRenderableWidget(new Ui.SmallButton(tx, ty, 14, 14, Component.literal("Verzieren"),
+				"Verzieren: großer Anfangsbuchstabe für den Absatz, in dem der Cursor steht. Noch ein Klick nimmt ihn weg.\nOhne die Mod sieht man ihn fett und unterstrichen.", () -> {
+			String problem = editor.toggleDecorated();
+			if (problem != null) showStatus(problem, ChatFormatting.RED);
+		}) {
+			@Override
+			protected boolean selected() {
+				return editor.decorated();
+			}
+
+			@Override
+			protected void drawFace(GuiGraphics g, int x, int y, int w, int h) {
+				g.fill(x, y, x + w, y + h, 0xFF8E2A22);
+				g.renderOutline(x, y, w, h, 0xFFD9B45F);
+				g.drawCenteredString(font, "A", x + w / 2, y + 2, 0xFFFBEBC0);
+			}
+		});
 
 		// Seiten der Vorschau blättern
 		int pageY = parchment() ? bookY + bookH - 17 : bookY + Math.round(157 * bookScale);
