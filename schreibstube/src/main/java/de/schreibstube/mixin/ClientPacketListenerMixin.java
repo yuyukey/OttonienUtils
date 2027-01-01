@@ -1,5 +1,6 @@
 package de.schreibstube.mixin;
 
+import de.schreibstube.Archive;
 import de.schreibstube.Config;
 import de.schreibstube.gui.ParchmentScreen;
 import de.schreibstube.send.HeldLetter;
@@ -19,9 +20,13 @@ public class ClientPacketListenerMixin {
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;setScreen(Lnet/minecraft/client/gui/screens/Screen;)V"))
 	private void schreibstube$openLetter(ClientboundOpenBookPacket packet, CallbackInfo ci) {
 		Minecraft mc = Minecraft.getInstance();
-		if (!Config.get().handwriting || mc.player == null) return;
+		if (mc.player == null) return;
 		ItemStack stack = mc.player.getItemInHand(packet.getHand());
 		if (!HeldLetter.isLetter(stack)) return;
+		if (!Config.get().handwriting) {
+			if (!HeldLetter.isStarted(stack)) Archive.add(HeldLetter.read(stack));
+			return;
+		}
 		mc.setScreen(new ParchmentScreen(stack));
 		ci.cancel();
 	}

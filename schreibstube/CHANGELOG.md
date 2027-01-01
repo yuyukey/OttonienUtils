@@ -1,5 +1,11 @@
 # Changelog – Schreibstube
 
+## 0.4.0
+
+- Briefarchiv: Jeder Brief, den du liest, wird automatisch aufgehoben. Nachlesen auf Pergament über „Briefarchiv“ im geöffneten Brief, den Knopf ✉ in der Schreibstube oder `/schreibstube archiv`, auch wenn der Brief selbst längst weg ist
+- Suche nach Absender, Empfänger und Text; „ue“ findet auch „ü“ und umgekehrt
+- Die Briefe liegen als Textdateien in `config/schreibstube/archiv`; abschaltbar unter „Briefansicht …“
+
 ## 0.3.0
 
 - Verzierte Anfangsbuchstaben selbst setzen: Cursor in den Absatz stellen und auf das rote „A“ in der Formatierungsleiste klicken. Geht für beliebig viele Absätze und auf jeder Seite, noch ein Klick nimmt die Verzierung weg. Ohne eigene Auswahl wird wie bisher automatisch ein Buchstabe auf der ersten Seite verziert.

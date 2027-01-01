@@ -2,6 +2,7 @@ package de.schreibstube;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import de.schreibstube.gui.ArchiveScreen;
 import de.schreibstube.gui.LetterScreen;
 import de.schreibstube.gui.ViewScreen;
 import de.schreibstube.gui.ParchmentScreen;
@@ -74,6 +75,7 @@ public class SchreibstubeClient implements ClientModInitializer {
 								.then(ClientCommandManager.argument("spieler", StringArgumentType.word())
 										.executes(c -> open(() -> new RecipientScreen(null, StringArgumentType.getString(c, "spieler"))))))
 						.then(ClientCommandManager.literal("entwuerfe").executes(c -> open(() -> new LetterScreen(null).openingDrafts())))
+						.then(ClientCommandManager.literal("archiv").executes(c -> open(() -> new ArchiveScreen(null))))
 						.then(ClientCommandManager.literal("einstellungen").executes(c -> open(() -> new SettingsScreen(null))))
 						.then(ClientCommandManager.literal("ansicht").executes(c -> open(() -> new ViewScreen(null))))
 						.then(ClientCommandManager.literal("weiter").executes(c -> {

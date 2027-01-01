@@ -1,5 +1,6 @@
 package de.schreibstube.gui;
 
+import de.schreibstube.Archive;
 import de.schreibstube.Config;
 import de.schreibstube.SchreibstubeClient;
 import de.schreibstube.hand.Hand;
@@ -9,7 +10,6 @@ import de.schreibstube.hand.Sheet;
 import de.schreibstube.hand.Wax;
 import de.schreibstube.send.HeldLetter;
 import de.schreibstube.text.RichText;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -21,13 +21,10 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemLore;
-import net.minecraft.world.item.component.WrittenBookContent;
 import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
@@ -43,7 +40,10 @@ public class ParchmentScreen extends Screen {
 	public static LongSupplier clock = Util::getMillis;
 	private static final float ENVELOPE_RATIO = 480f / 312f;
 
+	/** Der Brief in der Hand, null beim Nachlesen aus dem Archiv. */
 	private final ItemStack letter;
+	private final HeldLetter.Letter content;
+	private final Screen parent;
 	private final String sender, recipient, id;
 	private final List<RichText> pages = new ArrayList<>();
 	private final Sheet sheet = new Sheet();
@@ -59,26 +59,12 @@ public class ParchmentScreen extends Screen {
 	public ParchmentScreen(ItemStack letter) {
 		super(Component.literal("Brief von " + HeldLetter.sender(letter)));
 		this.letter = letter;
-		this.sender = HeldLetter.sender(letter);
-		List<String> raw = new ArrayList<>();
-		WrittenBookContent book = letter.get(DataComponents.WRITTEN_BOOK_CONTENT);
-		if (book != null) for (Component c : book.getPages(Minecraft.getInstance().isTextFilteringEnabled())) {
-			RichText t = HeldLetter.toRich(c);
-			pages.add(t);
-			raw.add(t.plain());
-		}
-		if (pages.isEmpty()) pages.add(new RichText());
-		StringBuilder lore = new StringBuilder();
-		String to = "";
-		ItemLore l = letter.get(DataComponents.LORE);
-		if (l != null) for (Component line : l.lines()) {
-			String s = ChatFormatting.stripFormatting(line.getString());
-			if (s == null) continue;
-			lore.append(s).append('\n');
-			if (s.startsWith("Zu")) to = s.substring(2).replaceFirst("^[:\\s]+", "").strip();
-		}
-		this.recipient = to;
-		this.id = Letters.id(sender, lore.toString(), raw);
+		HeldLetter.Letter l = content = HeldLetter.read(letter);
+		this.parent = null;
+		this.sender = l.sender();
+		this.recipient = l.recipient();
+		this.id = l.id();
+		pages.addAll(l.pages());
 		// Eigene Briefe hat man selbst geschrieben, die sind nicht versiegelt
 		sealed = Config.get().seals && !sender.equalsIgnoreCase(Minecraft.getInstance().getUser().getName()) && !Letters.isOpened(id);
 		if (sealed) {
@@ -89,6 +75,18 @@ public class ParchmentScreen extends Screen {
 				sealed = false;
 			}
 		}
+	}
+
+	/** Brief aus dem Archiv nachlesen. */
+	public ParchmentScreen(Screen parent, Archive.Entry e) {
+		super(Component.literal("Brief von " + e.sender()));
+		this.parent = parent;
+		letter = null;
+		content = null;
+		sender = e.sender();
+		recipient = e.recipient();
+		id = e.id();
+		pages.addAll(e.pages());
 	}
 
 	public boolean sealed() {
@@ -109,7 +107,15 @@ public class ParchmentScreen extends Screen {
 		if (sealed) return;
 
 		int y = 6;
+		if (letter == null) {
+			button("← Zum Archiv", y, "Zurück zur Liste", this::onClose);
+			button("✒ Im Editor öffnen", y += 24, "Text samt Farben in die Schreibstube übernehmen, zum Bearbeiten, Speichern oder Kopieren.",
+					() -> minecraft.setScreen(new LetterScreen(null).opening(HeldLetter.join(pages).readable())));
+			controls(y + 24);
+			return;
+		}
 		boolean started = HeldLetter.isStarted(letter);
+		if (!started) Archive.add(content);
 		if (started) {
 			button("✒ Weiterschreiben", y, "Den angefangenen Brief in der Schreibstube fortsetzen", () -> minecraft.setScreen(new LetterScreen(null)));
 			button("✉ Verschicken …", y += 24, "Empfänger auswählen", () -> minecraft.setScreen(new RecipientScreen(null, null)));
@@ -121,7 +127,13 @@ public class ParchmentScreen extends Screen {
 			var access = BookViewScreen.BookAccess.fromItem(letter);
 			if (access != null) minecraft.setScreen(new BookViewScreen(access));
 		});
-		slider = addRenderableWidget(new SizeSlider(6, y + 24, 112, this::place));
+		if (!started) button("Briefarchiv", y += 24, "Alle gelesenen Briefe durchsuchen und nachlesen", () -> minecraft.setScreen(new ArchiveScreen(this)));
+		controls(y + 24);
+	}
+
+	/** Größenregler und Blätterpfeile. */
+	private void controls(int y) {
+		slider = addRenderableWidget(new SizeSlider(6, y, 112, this::place));
 		back = addRenderableWidget(new PageButton(0, 0, false, b -> turn(-1), true));
 		forward = addRenderableWidget(new PageButton(0, 0, true, b -> turn(1), true));
 		place();
@@ -307,6 +319,11 @@ public class ParchmentScreen extends Screen {
 	private void dropSeal() {
 		if (seal != null) seal.close();
 		seal = null;
+	}
+
+	@Override
+	public void onClose() {
+		minecraft.setScreen(parent);
 	}
 
 	@Override

@@ -39,9 +39,13 @@ public final class Drafts {
 	}
 
 	public static RichText deserialize(String s) {
+		return deserialize(s, true);
+	}
+
+	static RichText deserialize(String s, boolean ampersand) {
 		s = s.replace("\r\n", "\n").replace("\n" + PAGE_MARK + "\n", String.valueOf(RichText.PAGE_BREAK));
 		if (s.startsWith("﻿")) s = s.substring(1);
-		return RichText.parseLegacy(s, true);
+		return RichText.parseLegacy(s, ampersand);
 	}
 
 	public static RichText loadCurrent() {

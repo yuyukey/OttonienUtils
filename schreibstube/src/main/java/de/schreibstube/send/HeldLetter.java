@@ -1,6 +1,7 @@
 package de.schreibstube.send;
 
 import de.schreibstube.Config;
+import de.schreibstube.hand.Letters;
 import de.schreibstube.text.RichText;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
@@ -77,6 +78,28 @@ public final class HeldLetter {
 		return sender.isEmpty() ? book.author() : sender;
 	}
 
+	/** Inhalt eines Briefs. {@code recipient} ist leer, wenn kein „Zu …“ dabeisteht. */
+	public record Letter(String sender, String recipient, String id, List<RichText> pages) {
+	}
+
+	public static Letter read(ItemStack s) {
+		List<RichText> pages = new ArrayList<>();
+		WrittenBookContent book = s.get(DataComponents.WRITTEN_BOOK_CONTENT);
+		if (book != null) for (Component c : book.getPages(net.minecraft.client.Minecraft.getInstance().isTextFilteringEnabled())) pages.add(toRich(c));
+		if (pages.isEmpty()) pages.add(new RichText());
+		StringBuilder lore = new StringBuilder();
+		String to = "";
+		ItemLore l = s.get(DataComponents.LORE);
+		if (l != null) for (Component line : l.lines()) {
+			String t = ChatFormatting.stripFormatting(line.getString());
+			if (t == null) continue;
+			lore.append(t).append('\n');
+			if (t.startsWith("Zu")) to = t.substring(2).replaceFirst("^[:\\s]+", "").strip();
+		}
+		String sender = sender(s);
+		return new Letter(sender, to, Letters.id(sender, lore.toString(), book == null ? List.of() : pages.stream().map(RichText::plain).toList()), pages);
+	}
+
 	public static boolean isWritable(ItemStack s) {
 		return isFresh(s) || isStarted(s);
 	}
@@ -133,7 +156,11 @@ public final class HeldLetter {
 		} else if (writable != null) {
 			for (Filterable<String> page : writable.pages()) pages.add(RichText.parseLegacy(page.raw(), false));
 		}
-		if (pages.isEmpty()) return Optional.empty();
+		return pages.isEmpty() ? Optional.empty() : Optional.of(join(pages));
+	}
+
+	/** Seiten zu einem Text, mit Seitenumbruch getrennt. */
+	public static RichText join(List<RichText> pages) {
 		RichText out = new RichText();
 		for (int i = 0; i < pages.size(); i++) {
 			if (i > 0) out.append(RichText.PAGE_BREAK, 0);
@@ -143,7 +170,7 @@ public final class HeldLetter {
 			while (end > 0 && (p.charAt(end - 1) == '\n' || p.charAt(end - 1) == ' ')) end--;
 			out.append(p.sub(0, end));
 		}
-		return Optional.of(out);
+		return out;
 	}
 
 	public static RichText toRich(Component c) {

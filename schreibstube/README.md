@@ -15,6 +15,7 @@ Briefe für Ottonien schreiben, bequem wie in einem Textprogramm. Statt jede Zei
 - **Verschicken:** danach öffnet sich die Empfänger-Auswahl (Spieler online, zuletzt angeschriebene oben) und der Brief geht mit `/post` raus
 - **Angefangene Briefe:** hältst du einen schon beschriebenen Brief, schreibt die Schreibstube dort weiter; im geöffneten Brief gibt es die Knöpfe „Weiterschreiben“ und „Verschicken …“
 - **Entwürfe:** speichern und laden unter „Entwürfe …“. Sie liegen als Textdateien in `config/schreibstube/briefe` und lassen sich dort auch mit einem Texteditor bearbeiten. Fertig geschriebene Briefe werden dort automatisch archiviert. Der aktuelle Brief wird laufend gesichert.
+- **Briefarchiv:** Jeder Brief, den du liest, wird automatisch aufgehoben. Über „Briefarchiv“ im geöffneten Brief, den Knopf ✉ in der Schreibstube oder `/schreibstube archiv` kannst du alle durchsuchen (Absender, Empfänger, Text) und auf Pergament nachlesen, auch wenn der Brief selbst weg ist. Sie liegen nur auf deinem Rechner, als Textdateien in `config/schreibstube/archiv`. Abschalten unter „Briefansicht …“.
 - **Signatur:** fügt Gruß und Namen ein. Umschalt-Klick merkt sich den markierten Text als neue Signatur.
 - **Übernehmen:** holt den Text aus einem Buch, Buch und Feder oder Brief in deiner Hand in die Schreibstube
 
@@ -45,8 +46,9 @@ Die Regeln stammen aus der Brief-Funktion von [OttoExtra](https://github.com/Sky
 | `/schreibstube` | Schreibstube öffnen |
 | `/schreibstube verschicken [Spieler]` | Empfänger-Auswahl öffnen |
 | `/schreibstube entwuerfe` | Entwürfe öffnen |
+| `/schreibstube archiv` | Briefarchiv öffnen |
 | `/schreibstube einstellungen` | Einstellungen öffnen |
-| `/schreibstube ansicht` | Briefansicht einstellen: Pergament, Siegel, verzierter Anfang, Größe |
+| `/schreibstube ansicht` | Briefansicht einstellen: Pergament, Siegel, verzierter Anfang, Archiv, Größe |
 | `/schreibstube weiter` | Angehaltenes Schreiben fortsetzen |
 | `/schreibstube abbrechen` | Schreiben abbrechen |
 
@@ -68,6 +70,7 @@ Im Spiel über das Zahnrad, Mod Menu oder `/schreibstube einstellungen`; gespeic
 | `handwriting` | `true` | Briefe auf Pergament zeigen |
 | `seals` | `true` | Ungelesene Briefe sind versiegelt |
 | `initials` | `true` | Verzierter erster Buchstabe |
+| `archive` | `true` | Gelesene Briefe im Briefarchiv aufheben |
 | `letterSize` | `50` | Größe der Briefe in Prozent (40–100) |
 | `previewParchment` | `true` | Vorschau auf Pergament statt als Buch |
 

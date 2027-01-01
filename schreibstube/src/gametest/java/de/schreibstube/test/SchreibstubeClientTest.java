@@ -1,6 +1,8 @@
 package de.schreibstube.test;
 
+import de.schreibstube.Archive;
 import de.schreibstube.Config;
+import de.schreibstube.gui.ArchiveScreen;
 import de.schreibstube.SchreibstubeClient;
 import de.schreibstube.gui.ViewScreen;
 import de.schreibstube.gui.ParchmentScreen;
@@ -108,6 +110,7 @@ public class SchreibstubeClientTest implements FabricClientGameTest {
 			ctx.waitTicks(3);
 
 			handwriting(ctx, world);
+			archive(ctx, world);
 
 			// Vorschau: Formatierung darf beim Zeilenumbruch nicht verrutschen
 			ctx.runOnClient(mc -> {
@@ -438,6 +441,96 @@ public class SchreibstubeClientTest implements FabricClientGameTest {
 		});
 		world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:air");
 		ctx.waitTicks(3);
+	}
+
+	/** Briefarchiv: gelesene Briefe landen dort, lassen sich suchen, nachlesen und löschen. */
+	private static void archive(ClientGameTestContext ctx, TestSingleplayerContext world) {
+		ctx.runOnClient(mc -> {
+			try {
+				for (var e : Archive.reload()) Archive.delete(e);
+			} catch (java.io.IOException e) {
+				throw new AssertionError(e);
+			}
+			Archive.reload();
+		});
+		// Versiegelt zählt noch nicht als gelesen
+		openLetter(ctx, world, "Archivar", "\"Gr\u00fc\u00dfe & \u00a74Segen\u00a7r, &6 bleibt\",\"\",\"Seite drei\"");
+		ctx.runOnClient(mc -> {
+			if (!parchment(mc).sealed() || !Archive.reload().isEmpty()) throw new AssertionError("Versiegelter Brief schon im Archiv");
+		});
+		ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(30);
+		ctx.takeScreenshot("archiv-knopf");
+		ctx.runOnClient(mc -> {
+			var all = Archive.reload();
+			if (all.size() != 1) throw new AssertionError("Archiv: " + all);
+			var e = all.getFirst();
+			if (!e.sender().equals("Archivar") || !e.recipient().equals("Player0") || e.pages().size() != 3) throw new AssertionError("Archiviert: " + e);
+			String got = e.pages().getFirst().toLegacy('§');
+			if (!got.equals("Grüße & §4Segen§r, &6 bleibt")) throw new AssertionError("Text im Archiv: " + got);
+			// Verdrehte Wörter sind derselbe Brief, anderer Text gleicher Länge ist ein neuer
+			for (String t : new String[]{"Kommt heute Abend", "Kmomt huete Abned", "Kommt heute Abend"}) Archive.add(made("Leser", t));
+			if (Archive.reload().size() != 2) throw new AssertionError("Verdrehter Brief doppelt: " + Archive.reload());
+			Archive.add(made("Leser", "Bleib lieber fort"));
+			Archive.add(made("Leser", "Unser Mond lügt !"));
+			if (Archive.reload().size() != 4) throw new AssertionError("Anderer Brief überschrieben: " + Archive.reload());
+			Config.get().archive = false;
+			Archive.add(made("Aus", "Nicht aufheben"));
+			Config.get().archive = true;
+			if (Archive.reload().size() != 4) throw new AssertionError("Trotz Aus archiviert");
+			for (int i = 0; i < 15; i++) Archive.add(made("Händler " + i, "Werter Freund, mit großer Freude melde ich: Die Ladung Nummer " + i + " ist im Hafen von Merdorf angekommen."));
+		});
+		// Angefangener eigener Brief bleibt draußen, als Buch gezeigter kommt hinein
+		world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:written_book[minecraft:written_book_content={title:\"§7Brief von §6Player0\",author:\"Player0\",pages:[\"Angefangen\"]}]");
+		ctx.setScreen(() -> null);
+		use(ctx);
+		ctx.runOnClient(mc -> {
+			if (Archive.reload().size() != 19) throw new AssertionError("Angefangener Brief archiviert");
+			Config.get().handwriting = false;
+		});
+		openLetter(ctx, world, "Buchleser", "\"Als Buch gelesen\"");
+		ctx.runOnClient(mc -> {
+			Config.get().handwriting = true;
+			if (Archive.reload().size() != 20) throw new AssertionError("Als Buch gezeigter Brief fehlt im Archiv");
+			mc.setScreen(new ArchiveScreen(null));
+		});
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("archiv-liste");
+		// „gruesse“ findet „Grüße“, Enter öffnet den Treffer, Esc führt zurück zur Suche
+		ctx.getInput().typeChars("gruesse");
+		ctx.waitTicks(2);
+		ctx.runOnClient(mc -> {
+			if (((ArchiveScreen) mc.screen).found() != 1) throw new AssertionError("Suche: " + ((ArchiveScreen) mc.screen).found());
+		});
+		ctx.takeScreenshot("archiv-suche");
+		ctx.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+		ctx.waitTicks(10);
+		ctx.takeScreenshot("archiv-brief");
+		ctx.runOnClient(mc -> {
+			if (parchment(mc).sealed() || !parchment(mc).sheet().fits()) throw new AssertionError("Archivbrief versiegelt oder abgeschnitten");
+		});
+		ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		ctx.waitTicks(3);
+		ctx.runOnClient(mc -> {
+			if (!(mc.screen instanceof ArchiveScreen s) || s.found() != 1) throw new AssertionError("Zurück zum Archiv: " + mc.screen);
+			press(s, "Löschen");
+			if (Archive.reload().size() != 20) throw new AssertionError("Ohne Rückfrage gelöscht");
+			press(s, "Wirklich?");
+			if (Archive.reload().size() != 19 || s.found() != 0) throw new AssertionError("Nicht gelöscht");
+			mc.setScreen(null);
+		});
+		world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:air");
+		ctx.waitTicks(3);
+	}
+
+	private static HeldLetter.Letter made(String from, String text) {
+		return new HeldLetter.Letter(from, "Player0", de.schreibstube.hand.Letters.id(from, "", List.of(text)), List.of(RichText.parseLegacy(text, false)));
+	}
+
+	private static void press(net.minecraft.client.gui.screens.Screen s, String label) {
+		s.children().stream().filter(w -> w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals(label))
+				.map(w -> (net.minecraft.client.gui.components.Button) w).findFirst().orElseThrow(() -> new AssertionError("Knopf fehlt: " + label))
+				.onPress(new net.minecraft.client.input.KeyEvent(GLFW.GLFW_KEY_ENTER, 0, 0));
 	}
 
 	private static void openLetter(ClientGameTestContext ctx, TestSingleplayerContext world, String from, String pages) {

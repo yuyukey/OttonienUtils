@@ -28,6 +28,7 @@ public class ViewScreen extends Screen {
 		toggle(y, "Pergament", c.handwriting, v -> c.handwriting = v, "Briefe auf Pergament in gotischer Schrift zeigen statt als Buch");
 		toggle(y += 24, "Siegel", c.seals, v -> c.seals = v, "Ungelesene Briefe sind mit Wachs versiegelt");
 		toggle(y += 24, "Verzierter Anfang", c.initials, v -> c.initials = v, "Der erste Buchstabe ist groß und verziert");
+		toggle(y += 24, "Briefarchiv", c.archive, v -> c.archive = v, "Jeden gelesenen Brief im Briefarchiv aufheben");
 		addRenderableWidget(new SizeSlider(width / 2 - 100, y + 24, 200, () -> {
 		}));
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(width / 2 - 100, height - 28, 200, 20).build());

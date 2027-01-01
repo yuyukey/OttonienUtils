@@ -173,7 +173,7 @@ public class LetterScreen extends Screen {
 
 		// Untere Leiste
 		int by = height - 26, gap = 4;
-		int bw = 70;
+		int bw = 66;
 		int left = Math.max(8, edX);
 		addRenderableWidget(Button.builder(Component.literal("Entwürfe …"), b -> openDrafts())
 				.bounds(left, by, bw, 20).tooltip(Tooltip.create(Component.literal("Briefe speichern, laden und als Textdatei austauschen"))).build());
@@ -185,11 +185,15 @@ public class LetterScreen extends Screen {
 				.tooltip(Tooltip.create(Component.literal("Gruß und Namen einfügen.\nUmschalt-Klick: markierten Text als Signatur merken"))).build());
 		addRenderableWidget(Button.builder(Component.literal("⚙"), b -> minecraft.setScreen(new SettingsScreen(this)))
 				.bounds(left + 3 * (bw + gap), by, 20, 20).tooltip(Tooltip.create(Component.literal("Einstellungen"))).build());
+		addRenderableWidget(Button.builder(Component.literal("✉"), b -> {
+			saveNow();
+			minecraft.setScreen(new ArchiveScreen(this));
+		}).bounds(left + 3 * (bw + gap) + 24, by, 20, 20).tooltip(Tooltip.create(Component.literal("Briefarchiv: gelesene Briefe suchen und nachlesen"))).build());
 
 		int right = Math.min(width - 8, bookX + bookW);
 		addRenderableWidget(Button.builder(Component.literal("Schließen"), b -> onClose()).bounds(right - 64, by, 64, 20).build());
 		writeButton = addRenderableWidget(Button.builder(Component.literal("✒ Schreiben"), b -> write())
-				.bounds(right - 64 - gap - 96, by, 96, 20).build());
+				.bounds(right - 64 - gap - 84, by, 84, 20).build());
 		refreshHeld(true);
 	}
 

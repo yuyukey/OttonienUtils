@@ -46,6 +46,8 @@ public final class Config {
 	public boolean seals = true;
 	/** Erster Buchstabe groß und verziert. */
 	public boolean initials = true;
+	/** Gelesene Briefe im Archiv aufheben. */
+	public boolean archive = true;
 	/** Größe der Briefe in Prozent der Bildschirmhöhe. */
 	public static final int MIN_SIZE = 40;
 	public int letterSize = 50;
