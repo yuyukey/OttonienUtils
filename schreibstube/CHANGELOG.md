@@ -1,5 +1,13 @@
 # Changelog – Schreibstube
 
+## 0.2.0
+
+- Briefe öffnen sich auf Pergament in gotischer Schrift mit verziertem erstem Buchstaben
+- Ungelesene Briefe sind mit Wachs versiegelt, mit dem Wappen vom Gefolge des Absenders oder seinem Anfangsbuchstaben. Ein Klick bricht das Siegel: Risse laufen von der Klickstelle aus, das Wachs springt, die Klappe geht auf.
+- Größe der Briefe einstellbar: Regler im Brief, Strg + Mausrad oder in den Einstellungen unter „Briefansicht …“
+- Vorschau in der Schreibstube auf Pergament, umschaltbar auf die Buchansicht
+- Alles einzeln abschaltbar, „Normale Schrift“ zeigt einen Brief als gewöhnliches Buch
+
 ## 0.1.1
 
 - Erhaltene Briefe in den Editor holen: Beim Lesen eines Briefs gibt es oben links den Knopf „✒ Im Editor öffnen“. Text, Farben und Seiten landen in der Schreibstube; dein bisheriger Entwurf wird vorher unter „Entwürfe“ gesichert

@@ -3,6 +3,9 @@ package de.schreibstube;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import de.schreibstube.gui.LetterScreen;
+import de.schreibstube.gui.ViewScreen;
+import de.schreibstube.gui.ParchmentScreen;
+import de.schreibstube.hand.Letters;
 import de.schreibstube.gui.RecipientScreen;
 import de.schreibstube.gui.SettingsScreen;
 import de.schreibstube.send.HeldLetter;
@@ -72,6 +75,7 @@ public class SchreibstubeClient implements ClientModInitializer {
 										.executes(c -> open(() -> new RecipientScreen(null, StringArgumentType.getString(c, "spieler"))))))
 						.then(ClientCommandManager.literal("entwuerfe").executes(c -> open(() -> new LetterScreen(null).openingDrafts())))
 						.then(ClientCommandManager.literal("einstellungen").executes(c -> open(() -> new SettingsScreen(null))))
+						.then(ClientCommandManager.literal("ansicht").executes(c -> open(() -> new ViewScreen(null))))
 						.then(ClientCommandManager.literal("weiter").executes(c -> {
 							LetterSender.resume();
 							return 1;
@@ -114,6 +118,11 @@ public class SchreibstubeClient implements ClientModInitializer {
 		ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
 			if (!(screen instanceof BookViewScreen) || client.player == null) return;
 			ItemStack received = receivedLetter(client.player);
+			ItemStack shown = received != null ? received : client.player.getMainHandItem();
+			if (Config.get().handwriting && HeldLetter.isLetter(shown)) {
+				Screens.getButtons(screen).add(Button.builder(Component.literal("Als Pergament"), b -> client.setScreen(new ParchmentScreen(shown)))
+						.bounds(6, received != null ? 30 : 54, received != null ? 130 : 110, 20).build());
+			}
 			if (received != null) {
 				Screens.getButtons(screen).add(Button.builder(Component.literal("✒ Im Editor öffnen"), b -> HeldLetter.importable(received)
 								.ifPresent(text -> client.setScreen(new LetterScreen(null).opening(text))))
@@ -154,6 +163,7 @@ public class SchreibstubeClient implements ClientModInitializer {
 			if (mc.screen == null) open(() -> new LetterScreen(null));
 		}
 		LetterSender.tick(mc);
+		Letters.tick(mc);
 	}
 
 	public static boolean onOttonien(Minecraft mc) {

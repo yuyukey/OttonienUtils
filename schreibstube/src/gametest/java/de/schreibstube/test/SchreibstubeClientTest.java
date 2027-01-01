@@ -1,6 +1,10 @@
 package de.schreibstube.test;
 
+import de.schreibstube.Config;
 import de.schreibstube.SchreibstubeClient;
+import de.schreibstube.gui.ViewScreen;
+import de.schreibstube.gui.ParchmentScreen;
+import de.schreibstube.hand.Letters;
 import de.schreibstube.gui.LetterScreen;
 import de.schreibstube.gui.RecipientScreen;
 import de.schreibstube.gui.SettingsScreen;
@@ -27,6 +31,8 @@ public class SchreibstubeClientTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
+		// Der Test soll auf dem Rechner nicht zu hören sein
+		ctx.runOnClient(mc -> mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0));
 		checkCourier();
 
 		try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
@@ -100,6 +106,8 @@ public class SchreibstubeClientTest implements FabricClientGameTest {
 			});
 			world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:air");
 			ctx.waitTicks(3);
+
+			handwriting(ctx, world);
 
 			// Vorschau: Formatierung darf beim Zeilenumbruch nicht verrutschen
 			ctx.runOnClient(mc -> {
@@ -216,6 +224,176 @@ public class SchreibstubeClientTest implements FabricClientGameTest {
 		});
 		world.getServer().runCommand("clear @a");
 		ctx.waitTicks(3);
+	}
+
+	private static final String LONG = "Werter Freund,\\n\\nmit großer Freude habe ich Euren letzten Brief empfangen. Die Ernte war in diesem Jahr reichlich, und die Händler bringen „neue Stoffe“ – auch §4Gewürze§r – auf den Markt.\\n\\nGebt mir bis Freitag Bescheid!";
+
+	/** Brief per Rechtsklick öffnen wie ein Spieler: Siegel, Handschrift, Blättern, gotisch. */
+	private static void handwriting(ClientGameTestContext ctx, TestSingleplayerContext world) {
+		// Wappen aus dem Namen in der TAB-Liste
+		var tab = net.minecraft.network.chat.Component.empty().append(net.minecraft.network.chat.Component.object(new net.minecraft.network.chat.contents.objects.AtlasSprite(
+				net.minecraft.resources.Identifier.parse("minecraft:items"), net.minecraft.resources.Identifier.parse("ottonien:item/gui/wappen_probe")))).append("Kamerad");
+		if (!"ottonien:textures/item/gui/wappen_probe.png".equals(String.valueOf(Letters.banner(tab)))) throw new AssertionError("Wappen: " + Letters.banner(tab));
+		try {
+			java.nio.file.Files.createDirectories(Config.dir());
+			java.nio.file.Files.writeString(Config.dir().resolve("gelesen.json"), "{\"opened\":[],\"banners\":{\"kamerad\":\"schreibstube-test:textures/item/gui/wappen_probe.png\",\"seehoven\":\"schreibstube-test:textures/item/gui/wappen_probe.png\"}}");
+		} catch (java.io.IOException e) {
+			throw new AssertionError(e);
+		}
+
+		openLetter(ctx, world, "Kamerad", "\"" + LONG + "\",\"Nachtrag: Bringt bitte das Banner Eures Hauses mit.\\n\\n§oHochachtungsvoll§r\\n§lKamerad\"");
+		ctx.runOnClient(mc -> {
+			if (!parchment(mc).sealed()) throw new AssertionError("Ungelesener Brief ist nicht versiegelt");
+			if (!parchment(mc).seal().hasBanner()) throw new AssertionError("Wappen fehlt im Siegel");
+		});
+		ctx.takeScreenshot("schreibstube-siegel");
+		ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(4);
+		ctx.takeScreenshot("schreibstube-siegel-bricht");
+		ctx.waitTicks(30);
+		ctx.takeScreenshot("schreibstube-pergament");
+		ctx.runOnClient(mc -> {
+			ParchmentScreen s = parchment(mc);
+			if (s.sealed()) throw new AssertionError("Siegel nicht gebrochen");
+			if (!s.sheet().fits() || !s.sheet().hasCap()) throw new AssertionError("Blatt: passt=" + s.sheet().fits() + " Initiale=" + s.sheet().hasCap());
+		});
+		ctx.getInput().pressKey(GLFW.GLFW_KEY_RIGHT);
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("schreibstube-pergament-seite2");
+
+		// Zweites Mal: kein Siegel mehr
+		ctx.setScreen(() -> null);
+		use(ctx);
+		ctx.runOnClient(mc -> {
+			if (parchment(mc).sealed()) throw new AssertionError("Gelesener Brief ist wieder versiegelt");
+		});
+		// Ansicht einstellen und zurück zum Brief
+		ctx.runOnClient(mc -> mc.setScreen(new ViewScreen(mc.screen)));
+		ctx.waitTicks(3);
+		ctx.takeScreenshot("schreibstube-briefansicht");
+		ctx.runOnClient(mc -> {
+			mc.screen.onClose();
+			parchment(mc);
+		});
+
+		// Echtes Wappen und Siegel ohne Wappen (Anfangsbuchstabe); sehr langes Wort darf nicht hängen
+		openLetter(ctx, world, "Seehoven", "\"kurz\"");
+		ctx.takeScreenshot("schreibstube-siegel-echt");
+		openLetter(ctx, world, "Yuyu_Unbekannt", "\"" + "Donaudampfschifffahrt".repeat(11) + "\"");
+		ctx.runOnClient(mc -> {
+			if (!parchment(mc).sealed() || parchment(mc).seal().hasBanner()) throw new AssertionError("Siegel mit Buchstaben erwartet");
+		});
+		ctx.takeScreenshot("schreibstube-siegel-buchstabe");
+		ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(30);
+		ctx.takeScreenshot("schreibstube-langes-wort");
+
+		// Full HD wie am echten Bildschirm
+		ctx.getInput().resizeWindow(1920, 1080);
+		openLetter(ctx, world, "Seehoven", "\"kurz und neu\"");
+		ctx.takeScreenshot("hd-siegel");
+		// Bruch Bild für Bild, Klick links oben aufs Wachs
+		java.util.concurrent.atomic.AtomicLong time = new java.util.concurrent.atomic.AtomicLong(1000);
+		ctx.runOnClient(mc -> {
+			ParchmentScreen.clock = time::get;
+			ParchmentScreen s = parchment(mc);
+			s.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(s.width / 2.0 - 25, s.height / 2.0 - 10, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+		});
+		for (int ms : new int[]{70, 200, 260, 340, 480, 560, 640, 720, 760, 850, 1100}) {
+			time.set(1000 + ms);
+			ctx.waitTicks(2);
+			ctx.takeScreenshot("bruch-" + (1000 + ms));
+		}
+		ctx.runOnClient(mc -> {
+			if (parchment(mc).sealed() || parchment(mc).seal() != null) throw new AssertionError("Siegel nach dem Öffnen nicht weggeräumt");
+			ParchmentScreen.clock = net.minecraft.util.Util::getMillis;
+		});
+		openLetter(ctx, world, "Yuyukey", "\"" + LONG + LONG + "\"");
+		ctx.takeScreenshot("hd-siegel-buchstabe");
+		ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(30);
+		ctx.takeScreenshot("hd-pergament");
+		// Jede Größe muss passen; Regler und Strg + Mausrad ändern sie
+		for (int size : new int[]{40, 100, 50}) {
+			ctx.runOnClient(mc -> {
+				Config.get().letterSize = size;
+				mc.screen.resize(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+			});
+			ctx.waitTicks(2);
+			ctx.takeScreenshot("hd-groesse-" + size);
+			ctx.runOnClient(mc -> {
+				if (!parchment(mc).sheet().fits()) throw new AssertionError("Passt nicht bei " + size + " %");
+			});
+		}
+		ctx.getInput().holdControl();
+		ctx.getInput().scroll(1);
+		ctx.getInput().releaseControl();
+		ctx.waitTicks(2);
+		ctx.runOnClient(mc -> {
+			if (Config.get().letterSize != 55) throw new AssertionError("Strg + Mausrad: " + Config.get().letterSize);
+			Config.get().letterSize = 50;
+		});
+		// Kurzer Text wie im gemeldeten Brief: auch der bekommt den verzierten Anfang
+		openLetter(ctx, world, "Yuyukey", "\"Fischers Fritz fischt frische Fische\"");
+		ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+		ctx.waitTicks(30);
+		ctx.takeScreenshot("hd-kurz");
+		ctx.runOnClient(mc -> {
+			if (!parchment(mc).sheet().hasCap()) throw new AssertionError("Kurzer Brief ohne verzierten Anfang");
+		});
+		ctx.runOnClient(mc -> {
+			if (!parchment(mc).sheet().fits()) throw new AssertionError("Lange Seite passt nicht aufs Blatt");
+			mc.setScreen(new LetterScreen(null));
+			((LetterScreen) mc.screen).editor().setText(RichText.parseLegacy(LETTER, false), false);
+		});
+		ctx.waitTicks(5);
+		ctx.takeScreenshot("hd-vorschau");
+		ctx.runOnClient(mc -> ((LetterScreen) mc.screen).editor().setText(new RichText(), false));
+		ctx.getInput().resizeWindow(3840, 2160);
+		openLetter(ctx, world, "Yuyukey", "\"" + LONG + "\"");
+		ctx.runOnClient(mc -> {
+			if (parchment(mc).sealed()) parchment(mc).mouseClicked(new net.minecraft.client.input.MouseButtonEvent(0, 0, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false);
+		});
+		ctx.waitTicks(30);
+		ctx.takeScreenshot("4k-pergament");
+		ctx.runOnClient(mc -> mc.setScreen(null));
+		ctx.getInput().resizeWindow(854, 480);
+
+		// Anderes Buch und ausgeschaltete Handschrift: gewöhnliches Buch
+		ctx.setScreen(() -> null);
+		world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:written_book[minecraft:written_book_content={title:\"Chronik\",author:\"Kamerad\",pages:[\"Es war einmal\"]}]");
+		use(ctx);
+		ctx.runOnClient(mc -> {
+			if (!(mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen)) throw new AssertionError("Buch öffnet sich als " + mc.screen);
+			Config.get().handwriting = false;
+		});
+		openLetter(ctx, world, "Kamerad", "\"kurz\"");
+		ctx.runOnClient(mc -> {
+			if (!(mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen)) throw new AssertionError("Trotz Aus: " + mc.screen);
+			Config.get().handwriting = true;
+			mc.setScreen(null);
+		});
+		world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:air");
+		ctx.waitTicks(3);
+	}
+
+	private static void openLetter(ClientGameTestContext ctx, TestSingleplayerContext world, String from, String pages) {
+		world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:written_book[minecraft:lore=[\"§7Zu §6Player0\"],minecraft:written_book_content="
+				+ "{title:\"§7Brief von §6" + from + "\",author:\"" + from + "\",pages:[" + pages + "]}]");
+		ctx.setScreen(() -> null);
+		use(ctx);
+	}
+
+	private static void use(ClientGameTestContext ctx) {
+		ctx.waitTicks(5);
+		ctx.getInput().pressKey(o -> o.keyUse);
+		ctx.waitFor(mc -> mc.screen != null, 60);
+		ctx.waitTicks(3);
+	}
+
+	private static ParchmentScreen parchment(net.minecraft.client.Minecraft mc) {
+		if (mc.screen instanceof ParchmentScreen s) return s;
+		throw new AssertionError("Kein Pergament: " + mc.screen);
 	}
 
 	private static boolean refillEnabled() {

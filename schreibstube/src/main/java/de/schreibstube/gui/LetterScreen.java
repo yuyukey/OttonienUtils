@@ -3,6 +3,7 @@ package de.schreibstube.gui;
 import de.schreibstube.Config;
 import de.schreibstube.Drafts;
 import de.schreibstube.SchreibstubeClient;
+import de.schreibstube.hand.Sheet;
 import de.schreibstube.send.HeldLetter;
 import de.schreibstube.send.LetterSender;
 import de.schreibstube.text.Courier;
@@ -59,6 +60,7 @@ public class LetterScreen extends Screen {
 	private long statusUntil;
 	private boolean openDraftsOnTick;
 	private RichText opening;
+	private final Sheet sheet = new Sheet();
 
 	public LetterScreen(Screen parent) {
 		super(Component.literal("Schreibstube"));
@@ -130,8 +132,26 @@ public class LetterScreen extends Screen {
 		});
 
 		// Seiten der Vorschau blättern
-		prevPage = addRenderableWidget(new PageButton(bookX + Math.round(26 * bookScale), bookY + Math.round(157 * bookScale), false, b -> flip(-1), true));
-		nextPage = addRenderableWidget(new PageButton(bookX + Math.round(100 * bookScale), bookY + Math.round(157 * bookScale), true, b -> flip(1), true));
+		int pageY = parchment() ? bookY + bookH - 17 : bookY + Math.round(157 * bookScale);
+		prevPage = addRenderableWidget(new PageButton(bookX + Math.round((parchment() ? 14 : 26) * bookScale), pageY, false, b -> flip(-1), true));
+		nextPage = addRenderableWidget(new PageButton(bookX + Math.round((parchment() ? 136 : 123) * bookScale) - 23, pageY, true, b -> flip(1), true));
+		if (Config.get().handwriting) addRenderableWidget(new Ui.SmallButton(Math.min(width - 8, bookX + bookW) - 14, ty, 14, 14,
+				Component.literal("Vorschau umschalten"), "Vorschau als Pergament oder als Buch, wie es ohne die Mod aussieht", () -> {
+			Config.get().previewParchment = !Config.get().previewParchment;
+			Config.get().save();
+			rebuildWidgets();
+		}) {
+			@Override
+			protected boolean selected() {
+				return Config.get().previewParchment;
+			}
+
+			@Override
+			protected void drawFace(GuiGraphics g, int x, int y, int w, int h) {
+				g.fill(x, y, x + w, y + h, 0xFFE7D5AB);
+				for (int i = 0; i < 4; i++) g.fill(x + 3, y + 2 + i * 2 + i / 2, x + w - 3 - i % 2 * 2, y + 3 + i * 2 + i / 2, 0xFF6B4A23);
+			}
+		});
 
 		// Untere Leiste
 		int by = height - 26, gap = 4;
@@ -385,7 +405,27 @@ public class LetterScreen extends Screen {
 		if (!hand.isEmpty()) g.renderItem(hand, right - tw - 20, 3);
 	}
 
+	private static boolean parchment() {
+		return Config.get().handwriting && Config.get().previewParchment;
+	}
+
+	private void drawSheet(GuiGraphics g) {
+		int h = Math.round(BOOK_H * bookScale);
+		int x = bookX + (Math.round(BOOK_W * bookScale) - Math.round(h * Sheet.RATIO)) / 2;
+		boolean text = plan != null && !plan.pages().isEmpty();
+		sheet.draw(g, text ? RichText.parseLegacy(plan.pages().get(previewPage), false) : new RichText(), minecraft.getUser().getName(),
+				previewPage == 0, previewPage, text ? plan.pages().size() : 1, x, bookY, h);
+		if (!text) return;
+		int first = plan.existingPages() - 1;
+		String note = previewPage < first ? "schon im Brief" : previewPage == first && first >= 0 ? "wird ergänzt" : null;
+		if (note != null) g.drawString(font, note, x + 16, bookY + 6, 0xFF8A7A60, false);
+	}
+
 	private void drawBook(GuiGraphics g) {
+		if (parchment()) {
+			drawSheet(g);
+			return;
+		}
 		var pose = g.pose();
 		pose.pushMatrix();
 		pose.translate(bookX, bookY);

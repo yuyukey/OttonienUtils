@@ -40,6 +40,18 @@ public final class Config {
 	/** Nur auf Servern mit „ottonien“ in der Adresse aktiv. */
 	public boolean onlyOnOttonien = true;
 
+	/** Briefe auf Pergament in der Handschrift des Absenders zeigen. */
+	public boolean handwriting = true;
+	/** Ungelesene Briefe sind versiegelt. */
+	public boolean seals = true;
+	/** Erster Buchstabe groß und verziert. */
+	public boolean initials = true;
+	/** Größe der Briefe in Prozent der Bildschirmhöhe. */
+	public static final int MIN_SIZE = 40;
+	public int letterSize = 50;
+	/** Vorschau in der Schreibstube als Pergament statt als Buch. */
+	public boolean previewParchment = true;
+
 	public static Config get() {
 		return instance;
 	}
@@ -65,6 +77,7 @@ public final class Config {
 		if (instance.itemName == null || instance.itemName.isBlank()) instance.itemName = "Pergament und Feder";
 		if (instance.signature == null) instance.signature = "";
 		if (instance.recentRecipients == null) instance.recentRecipients = new ArrayList<>();
+		instance.letterSize = Math.clamp(instance.letterSize, MIN_SIZE, 100);
 		instance.delayMs = Math.clamp(instance.delayMs, MIN_DELAY, MAX_DELAY);
 		instance.save();
 	}

@@ -17,6 +17,20 @@ Briefe für Ottonien schreiben, bequem wie in einem Textprogramm. Statt jede Zei
 - **Signatur:** fügt Gruß und Namen ein. Umschalt-Klick merkt sich den markierten Text als neue Signatur.
 - **Übernehmen:** holt den Text aus einem Buch, Buch und Feder oder Brief in deiner Hand in die Schreibstube
 
+## Pergament und Siegel
+
+Briefe („Brief von …“) öffnen sich nicht als Buch, sondern auf Pergament in gotischer Schrift mit verziertem erstem Buchstaben.
+
+<img src="docs/brief.webp" alt="Brief auf Pergament in gotischer Schrift" width="420">
+
+- **Siegel:** Ungelesene Briefe sind versiegelt. Ein Klick bricht das Siegel, ein zweiter überspringt die Bewegung. Im Wachs steht das Wappen vom Gefolge des Absenders, wenn er in der TAB-Liste zu sehen war, sonst sein Anfangsbuchstabe.
+- **Größe:** Regler links im Brief oder Strg + Mausrad. Volle Seiten werden nur so klein, dass der Text noch lesbar draufpasst.
+- **Normale Schrift:** zeigt den Brief als gewöhnliches Buch.
+- **Blättern:** Pfeile, Mausrad oder Pfeiltasten
+- **Vorschau:** In der Schreibstube siehst du deinen Brief auf Pergament. Der Knopf oben rechts wechselt zur Buchansicht, so wie ihn Spieler ohne die Mod sehen.
+
+Andere Bücher und der Brief selbst bleiben unverändert, der Server merkt davon nichts.
+
 ## Wie der Server Briefe füllt
 
 Das Brief-Plugin auf Ottonien hängt jeden `/letter`-Befehl als neue Zeile an. Mehrere Leerzeichen werden zu einem, `&`-Codes werden zu Formatierung, `\n` zu einer neuen Zeile. Eine Buchseite gilt als voll bei etwa 13 Zeilen (geschätzt mit 18 Zeichen je Zeile) oder 255 Zeichen. Die Schreibstube rechnet das genau nach, teilt lange Absätze dort, wo der Server die Seite wechselt, und setzt die Formatierung auf der neuen Seite fort. Leere Zeilen und Seitenumbrüche werden mit unsichtbaren `&r` geschrieben, damit der Server sie nicht weglässt.
@@ -31,6 +45,7 @@ Die Regeln stammen aus der Brief-Funktion von [OttoExtra](https://github.com/Sky
 | `/schreibstube verschicken [Spieler]` | Empfänger-Auswahl öffnen |
 | `/schreibstube entwuerfe` | Entwürfe öffnen |
 | `/schreibstube einstellungen` | Einstellungen öffnen |
+| `/schreibstube ansicht` | Briefansicht einstellen: Pergament, Siegel, verzierter Anfang, Größe |
 | `/schreibstube weiter` | Angehaltenes Schreiben fortsetzen |
 | `/schreibstube abbrechen` | Schreiben abbrechen |
 
@@ -49,3 +64,12 @@ Im Spiel über das Zahnrad, Mod Menu oder `/schreibstube einstellungen`; gespeic
 | `askRecipientAfterWrite` | `true` | Nach dem Schreiben die Empfänger-Auswahl öffnen |
 | `signature` | `&oHochachtungsvoll,⏎&l%spieler%` | Signatur, `%spieler%` wird dein Name |
 | `onlyOnOttonien` | `true` | Rechtsklick-Öffnen nur auf Servern mit „ottonien“ in der Adresse |
+| `handwriting` | `true` | Briefe auf Pergament zeigen |
+| `seals` | `true` | Ungelesene Briefe sind versiegelt |
+| `initials` | `true` | Verzierter erster Buchstabe |
+| `letterSize` | `50` | Größe der Briefe in Prozent (40–100) |
+| `previewParchment` | `true` | Vorschau auf Pergament statt als Buch |
+
+## Schriften
+
+Die gotische Schrift ist Manufacturing Consent, einzelne Satzzeichen kommen aus UnifrakturMaguntia. Beide stammen aus [Google Fonts](https://github.com/google/fonts) und stehen unter der SIL Open Font License, die Lizenztexte liegen in `assets/schreibstube/font/lizenzen`. Pergament und Umschlag zeichnet `tools/bilder.py`, das Siegel rechnet die Mod selbst.

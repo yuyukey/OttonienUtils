@@ -68,6 +68,10 @@ public class SettingsScreen extends Screen {
 		y += h + gap;
 		toggle(left, y, w, h, "Nur auf Ottonien", c.onlyOnOttonien, v -> c.onlyOnOttonien = v,
 				"Rechtsklick-Öffnen nur auf Servern mit „ottonien“ in der Adresse");
+		addRenderableWidget(Button.builder(Component.literal("Briefansicht …"), b -> {
+			c.save();
+			minecraft.setScreen(new ViewScreen(this));
+		}).bounds(right, y, w, h).tooltip(Tooltip.create(Component.literal("Pergament, Wachssiegel, verzierter Anfang und Größe der Briefe"))).build());
 
 		y += h + gap + 12;
 		itemName = addRenderableWidget(new EditBox(font, left, y, w * 2 + gap, h, Component.literal("Schreibzeug")));

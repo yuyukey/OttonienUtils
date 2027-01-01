@@ -64,11 +64,17 @@ public final class HeldLetter {
 		var player = net.minecraft.client.Minecraft.getInstance().player;
 		WrittenBookContent book = s.get(DataComponents.WRITTEN_BOOK_CONTENT);
 		if (player == null || book == null) return true;
+		return sender(s).equalsIgnoreCase(player.getGameProfile().name());
+	}
+
+	/** Absender aus „Brief von Name“, sonst der Autor des Buchs. */
+	public static String sender(ItemStack s) {
+		WrittenBookContent book = s.get(DataComponents.WRITTEN_BOOK_CONTENT);
+		if (book == null) return "";
 		String title = ChatFormatting.stripFormatting(book.title().raw());
 		int at = title == null ? -1 : title.indexOf("Brief von");
 		String sender = at >= 0 ? title.substring(at + "Brief von".length()).strip() : book.author();
-		if (sender.isEmpty()) sender = book.author();
-		return sender.equalsIgnoreCase(player.getGameProfile().name());
+		return sender.isEmpty() ? book.author() : sender;
 	}
 
 	public static boolean isWritable(ItemStack s) {
